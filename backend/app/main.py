@@ -9,6 +9,8 @@ from fastapi.responses import RedirectResponse
 
 from app.core.config import API_VERSION, get_settings
 from app.core.logging import configure_logging
+from app.routers import health
+from app.services.health_service import HealthService
 
 CONTRACT_URL = "https://github.com/AngelLira11/FighTec/blob/main/docs/API_CONTRACT.md"
 
@@ -34,7 +36,8 @@ OPENAPI_TAGS = [
 ]
 
 
-def create_app() -> FastAPI:
+def create_app(health_service: HealthService | None = None) -> FastAPI:
+    """Construye la app. `health_service` permite inyectar checks en las pruebas."""
     settings = get_settings()
     configure_logging(settings.log_level)
 
@@ -45,6 +48,10 @@ def create_app() -> FastAPI:
         openapi_tags=OPENAPI_TAGS,
         swagger_ui_parameters={"persistAuthorization": True},
     )
+
+    # Sin checks en be-001; be-002/005/006 registran postgres, mongo y rabbitmq.
+    app.state.health_service = health_service or HealthService()
+    app.include_router(health.router)
 
     @app.get("/", include_in_schema=False)
     async def root() -> RedirectResponse:
