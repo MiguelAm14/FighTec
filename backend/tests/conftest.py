@@ -8,9 +8,11 @@ import logging
 from collections.abc import Iterator
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.core import config
 from app.core.logging import APP_LOGGER
+from app.main import create_app
 
 APP_ENV_VARS = tuple(name.upper() for name in config.Settings.model_fields)
 
@@ -31,3 +33,10 @@ def isolated_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     config.get_settings.cache_clear()
     logger.setLevel(saved_level)
     logger.handlers[:] = saved_handlers
+
+
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    """Cliente sobre una app creada después de aislar la configuración."""
+    with TestClient(create_app()) as test_client:
+        yield test_client

@@ -141,6 +141,14 @@ def test_invalid_log_level_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
         Settings()
 
 
+def test_log_level_applied_by_create_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.main import create_app
+
+    monkeypatch.setenv("LOG_LEVEL", "DEBUG")
+    create_app()
+    assert logging.getLogger(APP_LOGGER).level == logging.DEBUG
+
+
 def test_configure_logging_sets_level_once() -> None:
     logger = configure_logging("WARNING")
     configure_logging("WARNING")
