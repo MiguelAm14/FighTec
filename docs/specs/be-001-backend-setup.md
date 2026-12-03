@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador (v0.2, con la revisión de Persona A incorporada) |
+| **Estado** | Aprobada (v0.2, aprobada por Persona A el 2026-12-02) |
 | **Etiqueta** | `SETUP` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona B o C (PR) |

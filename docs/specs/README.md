@@ -23,7 +23,7 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 
 | Spec | Etiqueta | Responsable | Estado | Rama |
 |---|---|---|---|---|
-| [`be-001-backend-setup.md`](be-001-backend-setup.md) | `SETUP` | Persona A | Borrador | `feature/backend-setup` |
+| [`be-001-backend-setup.md`](be-001-backend-setup.md) | `SETUP` | Persona A | Aprobada | `feature/backend-setup` |
 | `be-002-database.md` | `DB` | Persona A | Planeada | `feature/backend-db` |
 | `be-003-auth.md` | `AUTH` | Persona A | Planeada | `feature/backend-auth` |
 | `be-004-fights-ranking.md` | `FIGHT` | Persona A | Planeada | `feature/backend-fights` |
