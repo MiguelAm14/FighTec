@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada (v0.2, aprobada por Persona A el 2026-12-02) |
+| **Estado** | Implementada (v0.2) · pendiente: CA-11 y CA-13 (verificación manual) |
 | **Etiqueta** | `SETUP` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona B o C (PR) |
@@ -236,19 +236,49 @@ Se revisará en `be-007` (opción: `uv pip compile --universal`).
 | Seguir el README desde cero | manual | CA-13 |
 
 ## 8. Tareas
-- [ ] Estructura de paquetes con docstrings (`SETUP-01`)
-- [ ] `core/config.py`, `core/logging.py` y `.env.example` (`SETUP-02`, `SETUP-03`, `SETUP-04`)
-- [ ] `main.py` con metadatos OpenAPI y redirección (`SETUP-05`, `SETUP-06`)
-- [ ] `HealthService`, esquema y router de `/health` (`SETUP-07` a `SETUP-11`)
-- [ ] `docker-compose.yml` con healthchecks (`SETUP-12`)
-- [ ] `requirements*.txt`, `.python-version`, `pyproject.toml` (`SETUP-13`, `SETUP-14`)
-- [ ] Pruebas en verde (`SETUP-14`)
-- [ ] `backend/README.md` (`SETUP-15`)
-- [ ] Entrada A-003 en `docs/PROMPTS.md`
-- [ ] Estado de la spec e índice actualizados
+- [x] Estructura de paquetes con docstrings (`SETUP-01`)
+- [x] `core/config.py`, `core/logging.py` y `.env.example` (`SETUP-02`, `SETUP-03`, `SETUP-04`)
+- [x] `main.py` con metadatos OpenAPI y redirección (`SETUP-05`, `SETUP-06`)
+- [x] `HealthService`, esquema y router de `/health` (`SETUP-07` a `SETUP-11`)
+- [x] `docker-compose.yml` con healthchecks (`SETUP-12`)
+- [x] `requirements*.txt`, `.python-version`, `pyproject.toml` (`SETUP-13`, `SETUP-14`)
+- [x] Pruebas en verde (`SETUP-14`)
+- [x] `backend/README.md` (`SETUP-15`)
+- [x] Entrada A-003 en `docs/PROMPTS.md`
+- [x] Estado de la spec e índice actualizados
 
 ## 9. Notas de implementación
-*(Se llena al terminar el lote.)*
+
+### Decisiones tomadas al implementar (no cambian requisitos)
+1. **Modo fábrica:** se arranca con `uvicorn app.main:create_app --factory`. No hay un `app` a nivel de módulo, para que importar `app.main` (por ejemplo, al recolectar las pruebas) no lea la configuración. **`be-007` debe usar `--factory` en el comando de inicio de Render.**
+2. **`MissingSettingsError` hereda de `RuntimeError`:** así Pydantic no la envuelve en un `ValidationError`, cuyo texto incluiría todos los valores de entrada, URLs con credenciales incluidas.
+3. **`env_ignore_empty=True`:** una variable vacía en `.env` (p. ej. `JWT_SECRET=`) equivale a no definirla. En producción, una URL vacía cuenta como faltante.
+4. **Normalización:** `ENVIRONMENT` y `LOG_LEVEL` aceptan mayúsculas o minúsculas (`Production`, `debug`).
+5. **Robustez extra de `HealthService`:**
+   - si se cancela la petición (el cliente cierra la conexión), también se cancelan los checks en curso;
+   - un check que no es `async` se reporta como `error` (`TypeError`) en lugar de romper el endpoint;
+   - los checks abandonados se conservan referenciados hasta que terminan y su excepción se marca como leída. Así no hay avisos de *task destroyed* ni de *exception never retrieved*.
+6. **`HealthService.register()`:** es el punto de extensión por el que `be-002`, `be-005` y `be-006` agregarán sus checks.
+7. **Tipos de estado únicos:** `HealthStatus` y `CheckStatus` viven en `schemas/health.py` y el servicio los reutiliza (`services → schemas` está permitido).
+8. **Idioma:** los docstrings y comentarios están en español, igual que los comentarios del código Kotlin existente; los identificadores, en inglés.
+9. **Pruebas adicionales a las del plan:**
+   - `test_import_checker_detects_layers`: prueba que el verificador de la matriz detecta violaciones;
+   - `test_empty_values_are_ignored`, `test_production_from_env_file_counts_as_defined`, `test_production_rejects_empty_url`;
+   - `test_jwt_secret_is_masked`, `test_invalid_jwt_expire_minutes_rejected`;
+   - `test_configure_logging_sets_level_once`, `test_get_settings_cache_and_cache_clear`;
+   - `test_swagger_persists_authorization`, `test_health_endpoint_maps_status_to_http`;
+   - `test_non_async_check_counts_as_error`, `test_cancelled_request_cancels_running_checks`.
+
+### Verificación (2026-12-02)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| CA-1 a CA-10 | ✅ | `pytest`: **64 pruebas en verde** (0.6 s) con advertencias como errores. Las pruebas de tiempo se repitieron 10 veces sin fallos. |
+| CA-2 (`git grep`) | ✅ | En `backend/` solo aparecen las credenciales locales `fightec`/`fightec` (documentadas como solo-local) y marcadores `<usuario>:<contraseña>`. |
+| CA-11 | ⏳ pendiente | Docker Desktop no estaba corriendo. `docker compose config` valida el archivo. Los comandos de verificación están en `backend/README.md` §4. |
+| CA-12 | ✅ | Entorno virtual nuevo (`backend/.venv`, Python 3.14.4) e instalación de `requirements-dev.txt` sin errores (Starlette 1.10.0; `httpx` no queda instalado). La suite no hace llamadas de red por diseño (TestClient en proceso), pero **no** se ejecutó con la red deshabilitada. |
+| CA-13 | ⏳ pendiente | Debe seguirlo desde cero otra persona del equipo. Prueba parcial con un servidor real (`uvicorn --factory`): `/health` → `200 {"status":"ok","version":"1.0.0","checks":{}}`; `/` → `307` a `/docs`; `/docs` → `200`; OpenAPI con los 5 tags. |
+| `SETUP-03` en un arranque real | ✅ | Con `ENVIRONMENT=production` y solo `DATABASE_URL` (con contraseña), `create_app()` falla con `MissingSettingsError: … MONGODB_URI, RABBITMQ_URL`, sin el valor secreto. |
 
 ## 10. Historial de revisiones
 
