@@ -63,7 +63,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Pedir la comparativa antes de elegir evitó atarse a la primera sugerencia.
   - El modo plan obligó a cerrar las decisiones antes de escribir una sola línea.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ### A-002 · 2026-12-01 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** `docs/api-contract` (lote 0 del plan).
@@ -82,7 +82,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - `/ranking` público.
   - `/health` responde `503` solo si cae PostgreSQL.
 - **Lecciones:** —
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ### A-003 · 2026-12-02 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`be-001-backend-setup`](specs/be-001-backend-setup.md) / `feature/backend-setup`.
@@ -138,7 +138,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - La revisión humana de la spec encontró problemas reales (seguridad, pruebas frágiles, una dependencia obsoleta) **antes** de escribir código, cuando corregir era barato.
   - Fijar versiones sin revisar los rangos que declaran las dependencias produjo un pin fuera del rango soportado.
   - Antes de aceptar un paquete nuevo hay que verificar quién lo publica y por qué se recomienda.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ---
 
