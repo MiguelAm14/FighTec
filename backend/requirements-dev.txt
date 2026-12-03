@@ -1,0 +1,5 @@
+# Dependencias de desarrollo y pruebas (be-001, SETUP-13).
+-r requirements.txt
+pytest==9.2.0
+# El TestClient de Starlette 1.10 usa httpx2; con httpx emite StarletteDeprecationWarning.
+httpx2==2.17.0
