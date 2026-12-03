@@ -12,7 +12,7 @@ from app.core.logging import configure_logging
 from app.routers import health
 from app.services.health_service import HealthService
 
-CONTRACT_URL = "https://github.com/AngelLira11/FighTec/blob/main/docs/API_CONTRACT.md"
+CONTRACT_URL = "https://github.com/MiguelAm14/FighTec/blob/main/docs/API_CONTRACT.md"
 
 DESCRIPTION = f"""
 API de **FighTec**, la plataforma de torneos escolares. El alumno inicia sesión con Google,
