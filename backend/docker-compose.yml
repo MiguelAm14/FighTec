@@ -1,0 +1,64 @@
+# Servicios locales para desarrollo (be-001, SETUP-12).
+# - Puertos publicados solo en 127.0.0.1: no quedan expuestos a la red.
+# - Credenciales fightec/fightec SOLO para este entorno local; en la nube vienen de variables de entorno.
+# Uso: docker compose up -d   ·   docker compose ps   ·   docker compose down (conserva los datos)
+name: fightec
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: fightec
+      POSTGRES_PASSWORD: fightec
+      POSTGRES_DB: fightec
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fightec -d fightec"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mongo:
+    image: mongo:8
+    environment:
+      # Con usuario y contraseña, como en Atlas.
+      MONGO_INITDB_ROOT_USERNAME: fightec
+      MONGO_INITDB_ROOT_PASSWORD: fightec
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    # Nombre de host fijo: RabbitMQ guarda sus datos por nombre de nodo.
+    hostname: fightec-rabbitmq
+    environment:
+      # Usuario propio en lugar de guest (guest solo puede conectarse desde localhost).
+      RABBITMQ_DEFAULT_USER: fightec
+      RABBITMQ_DEFAULT_PASS: fightec
+    ports:
+      - "127.0.0.1:5672:5672"     # AMQP
+      - "127.0.0.1:15672:15672"   # panel de administración
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  postgres-data:
+  mongo-data:
+  rabbitmq-data:

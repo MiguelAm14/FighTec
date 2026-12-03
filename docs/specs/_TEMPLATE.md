@@ -53,3 +53,10 @@ Secretos, validación, permisos, rendimiento, manejo de errores.
 
 ## 9. Notas de implementación
 Se llena al terminar: desviaciones respecto a la spec y por qué, pendientes.
+
+## 10. Historial de revisiones
+Cada revisión que cambie la spec suma una fila. Así queda registrado qué se corrigió y quién lo pidió.
+
+| Versión | Fecha | Autor | Cambio |
+|---|---|---|---|
+| v0.1 | AAAA-MM-DD | Persona X | Borrador inicial. |

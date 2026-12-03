@@ -1,0 +1,10 @@
+# Solo configuración de herramientas. Las dependencias viven en requirements*.txt.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Permite importar el paquete `app` sin instalarlo (SETUP-14).
+pythonpath = ["."]
+addopts = "-ra"
+# Las advertencias son errores (SETUP-14). Cualquier excepción futura va como un
+# "ignore::..." puntual, con un comentario que la justifique.
+filterwarnings = ["error"]
