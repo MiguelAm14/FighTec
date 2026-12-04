@@ -8,11 +8,13 @@ import pytest
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 APP_DIR = BACKEND_DIR / "app"
 
-LAYERS = ("core", "models", "schemas", "repositories", "services", "routers")
+LAYERS = ("core", "db", "models", "schemas", "repositories", "services", "routers")
 
-# Matriz de be-001 §4: capas de `app.` que cada capa puede importar.
+# Matriz de be-001 §4, con la capa db de be-002 §4: capas de `app.` que cada capa puede importar.
+# Ninguna capa importa db; solo main.py (raíz de composición, fuera de la matriz).
 ALLOWED: dict[str, frozenset[str]] = {
     "core": frozenset(),
+    "db": frozenset({"core"}),
     "models": frozenset({"core"}),
     "schemas": frozenset({"core"}),
     "repositories": frozenset({"models", "core"}),
