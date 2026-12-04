@@ -318,7 +318,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Con `filterwarnings = error`, un recurso sin cerrar en una librería aparece como fallo en una prueba al azar. Reproducirlo fuera de pytest, con `tracemalloc`, mostró dónde se creaba el socket.
   - Probar el sustituto en memoria contra el servicio real evita que el sustituto mienta.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ---
 
