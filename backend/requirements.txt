@@ -2,3 +2,7 @@
 fastapi==0.165.0
 uvicorn[standard]==0.55.0
 pydantic-settings==2.16.3
+# be-002 (DB-01, DB-08). El extra [asyncio] instala greenlet, que SQLAlchemy 2.1 ya no trae por defecto.
+sqlalchemy[asyncio]==2.1.9
+psycopg[binary]==3.3.9
+alembic==1.20.1

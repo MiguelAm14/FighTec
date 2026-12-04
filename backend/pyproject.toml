@@ -5,6 +5,8 @@ testpaths = ["tests"]
 # Permite importar el paquete `app` sin instalarlo (SETUP-14).
 pythonpath = ["."]
 addopts = "-ra"
+# be-002 (DB-12): pytest -m postgres ejecuta solo las variantes sobre PostgreSQL real.
+markers = ["postgres: prueba que corre contra TEST_DATABASE_URL (se omite si no está definida)"]
 # Las advertencias son errores (SETUP-14). Cualquier excepción futura va como un
 # "ignore::..." puntual, con un comentario que la justifique.
 filterwarnings = ["error"]
