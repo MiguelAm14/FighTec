@@ -165,6 +165,13 @@ TEST_DATABASE_URL=postgresql+psycopg://fightec:fightec@127.0.0.1:5432/fightec_te
 
 Las pruebas **vacían** esa base. Por seguridad, se niegan a correr si su nombre no termina en `_test`.
 
+**Contra MongoDB real** (`be-005`): sin configuración, las pruebas usan un almacén en memoria en lugar de MongoDB. Con `TEST_MONGODB_URI`, las pruebas del detalle de peleas y de las estadísticas corren también contra MongoDB, en la base `fightec_test` (se vacía en cada prueba):
+
+```powershell
+$env:TEST_MONGODB_URI = "mongodb://fightec:fightec@127.0.0.1:27017/?authSource=admin"
+pytest -m mongo           # solo las variantes MongoDB
+```
+
 ## Estructura
 
 ```
