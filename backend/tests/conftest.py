@@ -25,9 +25,14 @@ from app.core import config
 from app.core.config import normalize_database_url
 from app.core.logging import APP_LOGGER
 from app.db.engine import create_engine_from_url, create_session_factory
+from app.db.mongo import create_mongo_client
+from app.repositories.fight_details_repository import COLLECTION, MongoFightDetailsRepository
 from db_support import (
     DB_BACKENDS,
     TEST_DATABASE_URL_VAR,
+    TEST_MONGODB_DB,
+    TEST_MONGODB_URI_VAR,
+    InMemoryFightDetails,
     alembic_config,
     check_test_database_name,
     reset_postgres,
@@ -119,3 +124,30 @@ async def db_engine(migrated_db_url: str) -> AsyncIterator[AsyncEngine]:
 async def db_session(db_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
     async with create_session_factory(db_engine)() as session:
         yield session
+
+
+# --- MongoDB de prueba (be-005) ------------------------------------------------------------------
+
+@pytest.fixture(scope="session")
+def mongo_uri() -> str:
+    """URI de TEST_MONGODB_URI; las pruebas usan siempre la base `fightec_test`."""
+    uri = os.environ.get(TEST_MONGODB_URI_VAR)
+    if not uri:
+        pytest.skip(f"{TEST_MONGODB_URI_VAR} no está definida")
+    return uri
+
+
+@pytest.fixture(params=["memory", pytest.param("mongo", marks=pytest.mark.mongo)])
+async def details_store(request: pytest.FixtureRequest) -> AsyncIterator[Any]:
+    """Almacén de detalles en memoria y, con TEST_MONGODB_URI, el repositorio sobre MongoDB real."""
+    if request.param == "memory":
+        yield InMemoryFightDetails()
+        return
+    client = create_mongo_client(request.getfixturevalue("mongo_uri"))
+    database = client[TEST_MONGODB_DB]
+    await database.drop_collection(COLLECTION)
+    try:
+        yield MongoFightDetailsRepository(database)
+    finally:
+        await database.drop_collection(COLLECTION)
+        await client.close()
