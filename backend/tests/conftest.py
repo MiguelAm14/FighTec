@@ -32,6 +32,7 @@ from db_support import (
     TEST_DATABASE_URL_VAR,
     TEST_MONGODB_DB,
     TEST_MONGODB_URI_VAR,
+    TEST_RABBITMQ_URL_VAR,
     InMemoryFightDetails,
     alembic_config,
     check_test_database_name,
@@ -151,3 +152,14 @@ async def details_store(request: pytest.FixtureRequest) -> AsyncIterator[Any]:
     finally:
         await database.drop_collection(COLLECTION)
         await client.close()
+
+
+# --- RabbitMQ de prueba (be-006) -----------------------------------------------------------------
+
+@pytest.fixture(scope="session")
+def rabbitmq_url() -> str:
+    """URL de TEST_RABBITMQ_URL. Las pruebas usan colas con nombre único y las borran al terminar."""
+    url = os.environ.get(TEST_RABBITMQ_URL_VAR)
+    if not url:
+        pytest.skip(f"{TEST_RABBITMQ_URL_VAR} no está definida")
+    return url

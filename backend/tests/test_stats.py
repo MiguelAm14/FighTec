@@ -149,7 +149,8 @@ def test_submit_fight_when_mongo_fails(
 
     assert response.status_code == 202
     assert len(api.get("/fights/me", headers=headers).json()) == 1  # está en PostgreSQL
-    assert "Detalle de la pelea no guardado en MongoDB (ServerSelectionTimeoutError)" in caplog.text
+    fight_id = response.json()["fightId"]
+    assert f"Detalle de la pelea {fight_id} no guardado en MongoDB (ServerSelectionTimeoutError)" in caplog.text
 
 
 @pytest.mark.anyio

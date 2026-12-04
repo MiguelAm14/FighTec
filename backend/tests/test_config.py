@@ -160,13 +160,13 @@ def test_invalid_log_level_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_log_level_applied_by_create_app(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from app.db.engine import create_engine_from_url
     from app.main import create_app
-    from db_support import InMemoryFightDetails
+    from db_support import InMemoryBroker, InMemoryFightDetails
 
     monkeypatch.setenv("LOG_LEVEL", "DEBUG")
     # Motor SQLite inyectado (DB-12): ninguna prueba construye un motor psycopg por accidente.
     engine = create_engine_from_url(f"sqlite+aiosqlite:///{(tmp_path / 'app.db').as_posix()}")
     try:
-        create_app(engine=engine, fight_details=InMemoryFightDetails())  # be-005: sin MongoDB
+        create_app(engine=engine, fight_details=InMemoryFightDetails(), broker=InMemoryBroker())  # sin MongoDB ni RabbitMQ
     finally:
         asyncio.run(engine.dispose())
     assert logging.getLogger(APP_LOGGER).level == logging.DEBUG
