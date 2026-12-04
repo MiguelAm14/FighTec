@@ -1,8 +1,14 @@
 # Dependencias de ejecución (be-001, SETUP-13). Solo directas, fijadas con ==.
 fastapi==0.165.0
+# Transitiva de fastapi, fijada como excepción: fastapi 0.165.x falla con opentelemetry-api 1.46.0
+# (DeprecationWarning al importar y TypeError en cada petición). Revisar al actualizar fastapi.
+opentelemetry-api==1.45.3
 uvicorn[standard]==0.55.0
 pydantic-settings==2.16.3
 # be-002 (DB-01, DB-08). El extra [asyncio] instala greenlet, que SQLAlchemy 2.1 ya no trae por defecto.
 sqlalchemy[asyncio]==2.1.9
 psycopg[binary]==3.3.9
 alembic==1.20.1
+# be-003 (AUTH-01, AUTH-03): verificación del idToken de Google y token propio (JWT).
+google-auth[requests]==2.63.3
+PyJWT==2.15.1

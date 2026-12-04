@@ -16,6 +16,9 @@ CLOUD_URLS = {
     "DATABASE_URL": "postgresql+psycopg://user:pw@db.example.com/fightec?sslmode=require",
     "MONGODB_URI": "mongodb+srv://user:pw@cluster.example.com/",
     "RABBITMQ_URL": "amqps://user:pw@mq.example.com/vhost",
+    # AUTH-07 (be-003): también obligatorias en producción.
+    "JWT_SECRET": "jwt-secret-de-prueba-con-32-caracteres-o-mas",
+    "GOOGLE_CLIENT_ID": "123-abc.apps.googleusercontent.com",
 }
 
 
@@ -65,12 +68,12 @@ def test_production_requires_connection_urls(monkeypatch: pytest.MonkeyPatch) ->
 def test_production_error_has_no_values(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://user:supersecret-db@host/db")
-    monkeypatch.setenv("JWT_SECRET", "supersecret-jwt")
+    monkeypatch.setenv("JWT_SECRET", "supersecret-jwt-con-al-menos-32-caracteres")
     with pytest.raises(MissingSettingsError) as error:
         Settings()
     message = str(error.value)
     assert "MONGODB_URI" in message and "RABBITMQ_URL" in message
-    assert "DATABASE_URL" not in message  # sí estaba definida
+    assert "DATABASE_URL" not in message and "JWT_SECRET" not in message  # sí estaban definidas
     assert "supersecret" not in message
     assert "127.0.0.1" not in message
 
@@ -107,21 +110,32 @@ def test_development_uses_local_defaults() -> None:
     assert "127.0.0.1" in settings.rabbitmq_url
 
 
-@pytest.mark.parametrize("environment", ["development", "production"])
-def test_jwt_secret_optional(environment: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ENVIRONMENT", environment)
+def test_jwt_secret_optional_in_development() -> None:
+    # be-003 (AUTH-07): en desarrollo, sin JWT_SECRET se usa el secreto de desarrollo.
+    settings = Settings()
+    assert settings.jwt_secret is None
+    assert settings.uses_dev_jwt_secret
+    assert settings.jwt_signing_key == config.DEV_JWT_SECRET
+
+
+def test_jwt_secret_required_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
     for name, value in CLOUD_URLS.items():
-        monkeypatch.setenv(name, value)
-    assert Settings().jwt_secret is None
+        if name != "JWT_SECRET":
+            monkeypatch.setenv(name, value)
+    with pytest.raises(MissingSettingsError, match="JWT_SECRET"):
+        Settings()
 
 
 def test_jwt_secret_is_masked(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("JWT_SECRET", "s3cr3t-value")
+    secret = "s3cr3t-value-con-al-menos-32-caracteres"
+    monkeypatch.setenv("JWT_SECRET", secret)
     settings = Settings()
     assert settings.jwt_secret is not None
-    assert settings.jwt_secret.get_secret_value() == "s3cr3t-value"
-    assert "s3cr3t-value" not in repr(settings)
-    assert "s3cr3t-value" not in str(settings)
+    assert settings.jwt_secret.get_secret_value() == secret
+    assert settings.jwt_signing_key == secret
+    assert secret not in repr(settings)
+    assert secret not in str(settings)
 
 
 def test_invalid_jwt_expire_minutes_rejected(monkeypatch: pytest.MonkeyPatch) -> None:

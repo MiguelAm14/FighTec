@@ -27,6 +27,9 @@ CLOUD_URLS = {
     "DATABASE_URL": f"postgresql://user:{PASSWORD}@db.example.com/fightec?sslmode=require",
     "MONGODB_URI": f"mongodb+srv://user:{PASSWORD}@cluster.example.com/",
     "RABBITMQ_URL": f"amqps://user:{PASSWORD}@mq.example.com/vhost",
+    # AUTH-07 (be-003): también obligatorias en producción.
+    "JWT_SECRET": "jwt-secret-de-prueba-con-32-caracteres-o-mas",
+    "GOOGLE_CLIENT_ID": "123-abc.apps.googleusercontent.com",
 }
 
 

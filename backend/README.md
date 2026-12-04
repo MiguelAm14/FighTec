@@ -3,7 +3,7 @@
 API REST de FighTec hecha con FastAPI. Guarda el resumen de cada pelea en PostgreSQL (Neon), el detalle en MongoDB (Atlas) y procesa los resultados con una cola de RabbitMQ (CloudAMQP).
 
 - Contrato de la API: [`docs/API_CONTRACT.md`](../docs/API_CONTRACT.md)
-- Specs del backend: [`docs/specs/`](../docs/specs/README.md). Base del proyecto: [`be-001`](../docs/specs/be-001-backend-setup.md); base de datos: [`be-002`](../docs/specs/be-002-database.md)
+- Specs del backend: [`docs/specs/`](../docs/specs/README.md). Base del proyecto: [`be-001`](../docs/specs/be-001-backend-setup.md); base de datos: [`be-002`](../docs/specs/be-002-database.md); inicio de sesión: [`be-003`](../docs/specs/be-003-auth.md)
 - Metodología: [`docs/FighTec_SpecDriven.md`](../docs/FighTec_SpecDriven.md)
 
 ## Requisitos
@@ -50,7 +50,7 @@ cp .env.example .env            # macOS / Linux
 - **La app lee `backend/.env`**, no un `.env` en la raíz del repositorio.
 - Las variables de entorno reales tienen prioridad sobre el archivo.
 - `backend/.env` está en `.gitignore`: **nunca lo subas**.
-- Con `ENVIRONMENT=production`, la app **no arranca** si faltan `DATABASE_URL`, `MONGODB_URI` o `RABBITMQ_URL`, ni si `DATABASE_URL` no pide TLS (`sslmode=require`, `verify-ca` o `verify-full`). Las cadenas de Neon ya lo incluyen.
+- Con `ENVIRONMENT=production`, la app **no arranca** si faltan `DATABASE_URL`, `MONGODB_URI`, `RABBITMQ_URL`, `JWT_SECRET` o `GOOGLE_CLIENT_ID`, ni si `DATABASE_URL` no pide TLS (`sslmode=require`, `verify-ca` o `verify-full`). Las cadenas de Neon ya lo incluyen.
 
 ## 4. Servicios locales (opcional)
 
@@ -122,6 +122,21 @@ uvicorn app.main:create_app --factory --reload
 
 La app arranca aunque la BD no responda: en ese caso `/health` responde `503` con `"postgres": "error"`.
 
+### Probar endpoints protegidos (usuario de prueba)
+
+Los endpoints con candado necesitan un token. Sin Google Sign-In, créalo con el script (con las tablas ya creadas, §5):
+
+```bash
+python scripts/create_test_user.py --email alumno.prueba@escuela.edu.mx --name "Alumno Prueba"
+```
+
+- Imprime el `id` del usuario y un **token válido 7 días**. En Swagger, pulsa **Authorize** y pega el token (sin escribir `Bearer`). En Postman, usa *Auth → Bearer Token*.
+- Volver a ejecutarlo con el mismo correo reutiliza el usuario y genera otro token.
+- El token solo sirve en un servidor con el **mismo `JWT_SECRET`**. Para la API en Render, ejecútalo con la `DATABASE_URL` de Neon y el `JWT_SECRET` de Render en tu `backend/.env`.
+- El token es una credencial: no lo subas al repositorio ni lo pegues en `docs/PROMPTS.md`.
+
+El login real (`POST /auth/google`) necesita `GOOGLE_CLIENT_ID` (el Web Client ID que entrega Persona C); sin él responde `503`.
+
 ## 7. Pruebas
 
 ```bash
@@ -155,7 +170,7 @@ Las pruebas **vacían** esa base. Por seguridad, se niegan a correr si su nombre
 ```
 app/
 ├── main.py          raíz de composición: create_app(), OpenAPI, routers, motor de BD
-├── core/            configuración y logging (sin dependencias de otras capas)
+├── core/            configuración, logging y token propio (JWT); sin dependencias de otras capas
 ├── db/              motor de SQLAlchemy, sesiones y check de salud de PostgreSQL
 ├── routers/         endpoints HTTP
 ├── services/        lógica de negocio
@@ -163,6 +178,7 @@ app/
 ├── models/          tablas SQLAlchemy (desde be-002)
 └── schemas/         modelos Pydantic de la API (lo que muestra Swagger)
 migrations/          migraciones de Alembic (versions/0001_… crea users y fights)
+scripts/             create_test_user.py: usuario de prueba con token
 ```
 
 Importaciones permitidas entre capas (`tests/test_architecture.py` lo verifica en cada ejecución):

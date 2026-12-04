@@ -1,4 +1,4 @@
-"""Configuración centralizada (SETUP-02, SETUP-03, SETUP-04, DB-02, DB-03, DB-15).
+"""Configuración centralizada (SETUP-02 a SETUP-04, DB-02, DB-03, DB-15, AUTH-07).
 
 Prioridad: variables de entorno > backend/.env > defaults de desarrollo.
 Los defaults apuntan a los servicios de docker-compose.yml y solo valen en desarrollo:
@@ -19,8 +19,19 @@ API_VERSION = "1.0.0"
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 ENV_FILE = BACKEND_DIR / ".env"
 
-# Campos sin respaldo a localhost en producción (SETUP-03).
-PRODUCTION_REQUIRED: tuple[str, ...] = ("database_url", "mongodb_uri", "rabbitmq_url")
+# Campos obligatorios en producción (SETUP-03, AUTH-07).
+PRODUCTION_REQUIRED: tuple[str, ...] = (
+    "database_url",
+    "mongodb_uri",
+    "rabbitmq_url",
+    "jwt_secret",
+    "google_client_id",
+)
+
+# AUTH-07: HS256 necesita al menos 32 bytes de clave (PyJWT advierte con menos).
+JWT_SECRET_MIN_LENGTH = 32
+# Solo para ENVIRONMENT=development cuando no se define JWT_SECRET. Es público: no sirve en producción.
+DEV_JWT_SECRET = "fightec-dev-only-secret-do-not-use-in-production"
 
 # Valores de sslmode que cifran la conexión (DB-03).
 TLS_SSLMODES: tuple[str, ...] = ("require", "verify-ca", "verify-full")
@@ -78,7 +89,7 @@ class Settings(BaseSettings):
     mongodb_db: str = "fightec"
     rabbitmq_url: str = Field(default="amqp://fightec:fightec@127.0.0.1:5672/", repr=False)
 
-    # Opcionales en be-001; be-003 los vuelve obligatorios.
+    # Obligatorios en producción (AUTH-07). En desarrollo, sin JWT_SECRET se usa DEV_JWT_SECRET.
     jwt_secret: SecretStr | None = None
     jwt_expire_minutes: int = Field(default=10080, gt=0)
     google_client_id: str | None = None
@@ -98,6 +109,27 @@ class Settings(BaseSettings):
     def _normalize_database_url(cls, value: str) -> str:
         return normalize_database_url(value)
 
+    @field_validator("jwt_secret", mode="after")
+    @classmethod
+    def _check_jwt_secret_length(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None and len(value.get_secret_value()) < JWT_SECRET_MIN_LENGTH:
+            # RuntimeError: Pydantic no lo envuelve, así que el mensaje no incluye el valor.
+            raise InvalidSettingsError(
+                f"JWT_SECRET debe tener al menos {JWT_SECRET_MIN_LENGTH} caracteres"
+            )
+        return value
+
+    @property
+    def uses_dev_jwt_secret(self) -> bool:
+        return self.jwt_secret is None
+
+    @property
+    def jwt_signing_key(self) -> str:
+        """Clave del JWT. Sin JWT_SECRET solo puede ser desarrollo (producción falla antes)."""
+        if self.jwt_secret is None:
+            return DEV_JWT_SECRET
+        return self.jwt_secret.get_secret_value()
+
     @model_validator(mode="after")
     def _validate_production(self) -> Self:
         if self.environment != "production":
@@ -112,7 +144,7 @@ class Settings(BaseSettings):
             raise MissingSettingsError(
                 "ENVIRONMENT=production requiere definir: " + ", ".join(missing)
             )
-        # DB-03: se valida después de las faltantes, para reportar primero lo que no existe.
+        # DB-03 y AUTH-07: se validan después de las faltantes, para reportar primero lo que no existe.
         if not requests_tls(self.database_url):
             raise InvalidSettingsError(
                 "ENVIRONMENT=production requiere que DATABASE_URL pida TLS: sslmode="
