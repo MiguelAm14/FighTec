@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.security import InvalidTokenError
+from app.schemas.base import ErrorResponse
 from app.services.auth_service import AuthService, CurrentUser
 
 logger = logging.getLogger(__name__)
@@ -33,6 +34,15 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+UNAUTHORIZED_RESPONSE = {
+    status.HTTP_401_UNAUTHORIZED: {
+        "model": ErrorResponse,
+        "description": "Falta el token, es inválido o expiró.",
+        "content": {"application/json": {"example": {"detail": INVALID_TOKEN_DETAIL}}},
+    }
+}
 
 
 def unauthorized() -> HTTPException:
