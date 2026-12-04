@@ -265,7 +265,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Un revisor que puede ejecutar código encontró un `500` real que la lectura de la spec no mostraba.
   - Probar con PostgreSQL y no solo con SQLite importa: el desborde de 32 bits solo falla en PostgreSQL.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ### A-008 · 2026-12-04 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`be-004-fights-ranking`](specs/be-004-fights-ranking.md) / `feature/backend-fights`.
@@ -290,7 +290,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - La v0.1 de la IA capturaba el error de BD solo donde lo esperaba (al guardar). Un manejador global cubre también lo que ocurre antes, en las dependencias.
   - Las pruebas de mutación confirmaron que las del `503` y del ranking detectan lo que dicen detectar.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ---
 
