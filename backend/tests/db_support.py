@@ -7,7 +7,7 @@ esquema de la migración se prueba lo que recibe producción.
 
 import asyncio
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -30,6 +30,7 @@ ALEMBIC_INI = BACKEND_DIR / "alembic.ini"
 TEST_DATABASE_URL_VAR = "TEST_DATABASE_URL"
 TEST_MONGODB_URI_VAR = "TEST_MONGODB_URI"
 TEST_MONGODB_DB = "fightec_test"
+TEST_RABBITMQ_URL_VAR = "TEST_RABBITMQ_URL"
 TEST_DATABASE_SUFFIX = "_test"
 
 # Parámetros de las fixtures de BD: la variante postgres lleva el marcador `postgres`.
@@ -127,6 +128,39 @@ class InMemoryFightDetails:
         )
 
 
+# --- Broker en memoria (be-006) ------------------------------------------------------------------
+
+class InMemoryBroker:
+    """Sustituto de RabbitMQ en las pruebas.
+
+    `available=False` (por defecto) simula RabbitMQ caído: `publish()` devuelve False y la API
+    procesa en línea ("processed"), como antes de be-006. Con `available=True` guarda los
+    mensajes; las pruebas los entregan al consumidor con `deliver()`.
+    """
+
+    def __init__(self, *, available: bool = False) -> None:
+        self.available = available
+        self.messages: list[tuple[bytes, str]] = []
+        self.handler: Callable[[bytes], Awaitable[str]] | None = None
+        self.closed = False
+
+    async def start(self, handler: Callable[[bytes], Awaitable[str]]) -> None:
+        self.handler = handler
+
+    async def close(self) -> None:
+        self.closed = True
+
+    async def publish(self, body: bytes, message_id: str) -> bool:
+        if not self.available:
+            return False
+        self.messages.append((body, message_id))
+        return True
+
+    async def deliver(self, body: bytes) -> str:
+        assert self.handler is not None, "la app no arrancó el consumidor"
+        return await self.handler(body)
+
+
 # --- App en pruebas (DB-12) -----------------------------------------------------------------------
 
 @contextmanager
@@ -136,13 +170,16 @@ def app_client(
     """TestClient sobre `create_app(engine=engine, ...)`, que cierra el motor al terminar.
 
     El motor se cierra dentro del loop del TestClient, donde se abrieron sus conexiones.
-    Por defecto inyecta un `InMemoryFightDetails` en lugar de MongoDB (be-005).
+    Por defecto inyecta un `InMemoryFightDetails` en lugar de MongoDB (be-005) y un
+    `InMemoryBroker` caído en lugar de RabbitMQ (be-006).
     En Windows, el TestClient usa ProactorEventLoop: para un motor psycopg hay que pedir
     `selector_loop=True` (DB-04).
     """
     backend_options = {"loop_factory": asyncio.SelectorEventLoop} if selector_loop else {}
     # be-005: ninguna prueba se conecta a MongoDB salvo que pase fight_details=None a propósito.
     create_app_kwargs.setdefault("fight_details", InMemoryFightDetails())
+    # be-006: ni RabbitMQ; el broker en memoria está "caído", así que POST /fights procesa en línea.
+    create_app_kwargs.setdefault("broker", InMemoryBroker())
     with TestClient(create_app(engine=engine, **create_app_kwargs), backend_options=backend_options) as client:
         try:
             yield client

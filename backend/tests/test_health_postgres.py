@@ -19,7 +19,7 @@ from app.db.engine import IncompatibleEventLoopError, create_engine_from_url
 from app.db.health import make_postgres_check
 from app.main import create_app
 from app.services.health_service import HealthService
-from db_support import InMemoryFightDetails, app_client, sqlite_app_client, sqlite_url
+from db_support import InMemoryBroker, InMemoryFightDetails, app_client, sqlite_app_client, sqlite_url
 
 HEALTH_TIMEOUT = 0.3
 PASSWORD = "pw-secreto-health"
@@ -105,7 +105,7 @@ def test_app_disposes_only_the_engine_it_created(
 ) -> None:
     # Sin motor inyectado: la app lo crea desde DATABASE_URL (aquí, SQLite) y lo cierra al apagarse.
     monkeypatch.setenv("DATABASE_URL", sqlite_url(tmp_path / "owned.db"))
-    app = create_app(fight_details=InMemoryFightDetails())  # be-005: sin MongoDB
+    app = create_app(fight_details=InMemoryFightDetails(), broker=InMemoryBroker())  # be-005: sin MongoDB
     owned = app.state.engine
     with TestClient(app) as client:
         assert client.get("/health").json()["checks"] == {"postgres": "ok"}
@@ -115,7 +115,7 @@ def test_app_disposes_only_the_engine_it_created(
     # Motor inyectado: la app no lo cierra; lo cierra quien lo inyectó.
     injected = create_engine_from_url(sqlite_url(tmp_path / "injected.db"))
     try:
-        with TestClient(create_app(engine=injected, fight_details=InMemoryFightDetails())) as client:
+        with TestClient(create_app(engine=injected, fight_details=InMemoryFightDetails(), broker=InMemoryBroker())) as client:
             client.get("/health")
             assert client.app.state.engine is injected  # type: ignore[attr-defined]
             assert client.app.state.session_factory.kw["bind"] is injected  # type: ignore[attr-defined]
@@ -130,7 +130,7 @@ def test_app_startup_fails_on_proactor_with_psycopg(closed_port: int) -> None:
     engine = create_engine_from_url(_postgres_url(closed_port))
     try:
         with pytest.raises(IncompatibleEventLoopError, match="--loop asyncio:SelectorEventLoop"):
-            with TestClient(create_app(engine=engine, fight_details=InMemoryFightDetails())):  # TestClient: ProactorEventLoop en Windows
+            with TestClient(create_app(engine=engine, fight_details=InMemoryFightDetails(), broker=InMemoryBroker())):  # TestClient: ProactorEventLoop en Windows
                 pass
     finally:
         asyncio.run(engine.dispose())

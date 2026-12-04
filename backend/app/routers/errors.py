@@ -8,16 +8,13 @@ import logging
 
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import exc
 
+from app.core.db_errors import DB_UNAVAILABLE_ERRORS
 from app.schemas.base import ErrorResponse
 
 logger = logging.getLogger(__name__)
 
 DB_UNAVAILABLE_DETAIL = "Base de datos no disponible"
-
-# Conexión fallida o perdida, y pool agotado.
-DB_UNAVAILABLE_ERRORS: tuple[type[Exception], ...] = (exc.OperationalError, exc.InterfaceError, exc.TimeoutError)
 
 DB_UNAVAILABLE_RESPONSE = {
     status.HTTP_503_SERVICE_UNAVAILABLE: {

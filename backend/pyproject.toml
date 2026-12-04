@@ -10,6 +10,7 @@ addopts = "-ra"
 markers = [
     "postgres: prueba que corre contra TEST_DATABASE_URL (se omite si no está definida)",
     "mongo: prueba que corre contra TEST_MONGODB_URI (se omite si no está definida)",
+    "rabbitmq: prueba que corre contra TEST_RABBITMQ_URL (se omite si no está definida)",
 ]
 # Las advertencias son errores (SETUP-14). Cualquier excepción futura va como un
 # "ignore::..." puntual, con un comentario que la justifique.
