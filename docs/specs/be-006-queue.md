@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador (v0.2) |
+| **Estado** | Implementada (v0.2) |
 | **Etiqueta** | `QUEUE` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona B o C (PR) |
@@ -99,14 +99,27 @@ backend/requirements.txt           # mod: aio-pika==10.2.3
 | `test_retry_queue_does_not_block` / `test_publish_to_missing_queue_fails` [rabbitmq] | CA-8 |
 
 ## 8. Tareas
-- [ ] Broker, publicador, consumidor e integración (`QUEUE-01` a `QUEUE-08`)
-- [ ] Pruebas en verde, también contra RabbitMQ, PostgreSQL y MongoDB locales
-- [ ] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
+- [x] Broker, publicador, consumidor e integración (`QUEUE-01` a `QUEUE-08`)
+- [x] Pruebas en verde, también contra RabbitMQ, PostgreSQL y MongoDB locales
+- [x] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
 
 **Commits previstos (4):** la spec, su revisión v0.2, la funcionalidad con sus pruebas, y la documentación.
 
 ## 9. Notas de implementación
-Se llena al terminar.
+1. **`connect_robust(fail_fast=False)` espera hasta conectarse** (se comprobó en el código de aio-pika 10.2.3: `connect()` espera el evento `connected`). Por eso `RabbitBroker` crea la `RobustConnection` y se conecta en una tarea de fondo. `close()` cancela esa tarea y cierra la conexión aunque nunca haya llegado a conectarse.
+2. **Los registros de aio-pika y aiormq se silencian** (nivel `CRITICAL`): incluyen el host y el mensaje de cada error. El broker registra sus propios eventos ("conectado", "reconectado") y los errores solo por tipo.
+3. **Pruebas contra RabbitMQ con colas de nombre único**, borradas al terminar, en lugar de vaciar las tres colas fijas: así no tocan las colas de desarrollo. `RabbitBroker` acepta el nombre de la cola y la espera de reintento (300 ms en las pruebas, 5 s en la app).
+4. **Una prueba existente más cambió:** `test_submit_fight_when_mongo_fails` (`be-005`), porque el aviso de MongoDB ahora incluye el `fightId` (`QUEUE-06`).
+5. **Cambiar los argumentos de una cola ya creada** (p. ej. la espera de reintento) exige borrarla antes: RabbitMQ rechaza volver a declararla con otros argumentos, y el broker registraría "No se pudo preparar RabbitMQ". A tener en cuenta en CloudAMQP (`be-007`).
+6. **Pruebas de mutación:** sin `on_return_raises`, falla `test_publish_to_missing_queue_fails`; devolviendo el mensaje a la cola en lugar de usar la de reintentos, `test_retry_queue_does_not_block` se queda en 10 mensajes y agota el tiempo; sin el manejo de `IntegrityError`, falla `test_concurrent_process_keeps_one_fight`; sin la búsqueda del usuario, fallan las dos variantes de `test_submit_fight_deleted_user_gets_401`.
+
+### Verificación (2026-12-04)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| CA-1 a CA-6 | ✅ | `pytest` sin servicios: **237 en verde** y 32 *skipped* (variantes PostgreSQL, MongoDB y RabbitMQ), estable en 3 ejecuciones. |
+| CA-7 y CA-8, y BD locales | ✅ | Con `TEST_RABBITMQ_URL`, `TEST_DATABASE_URL` y `TEST_MONGODB_URI` (Docker): **269 en verde**, 0 *skipped*, en 3 ejecuciones. |
+| Smoke test con uvicorn | ✅ | RabbitMQ, MongoDB (base temporal) y SQLite migrada: `/health` con los tres checks en `ok`; `POST /fights` → `"queued"` y la pelea en el historial y las estadísticas; las tres colas creadas. Con RabbitMQ detenido: `/health` → `degraded` y `POST /fights` → `"processed"`. Al levantarlo, el broker se reconectó solo y `POST /fights` volvió a `"queued"`. El log solo muestra eventos y tipos de error. |
 
 ## 10. Historial de revisiones
 
