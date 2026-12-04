@@ -40,6 +40,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | A-006 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-003 e implementación del inicio de sesión con Google | `feature/backend-auth` |
 | A-007 | 2026-12-04 | Claude Code (Claude Sonnet 5.5) | Revisión técnica de la spec be-004 v0.1 | `feature/backend-fights` |
 | A-008 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-004 e implementación de peleas, historial y ranking | `feature/backend-fights` |
+| A-009 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-005 e implementación del detalle en MongoDB y las estadísticas | `feature/backend-nosql` |
 
 ### A-001 · 2026-12-01 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** ninguna (sesión de planeación, en modo plan sin permisos de edición).
@@ -291,6 +292,33 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - La v0.1 de la IA capturaba el error de BD solo donde lo esperaba (al guardar). Un manejador global cubre también lo que ocurre antes, en las dependencias.
   - Las pruebas de mutación confirmaron que las del `503` y del ranking detectan lo que dicen detectar.
 - **Revisión:** [✓] revisado por Persona A antes del PR
+
+### A-009 · 2026-12-04 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`be-005-nosql-stats`](specs/be-005-nosql-stats.md) / `feature/backend-nosql`.
+- **Objetivo:** guardar el detalle de cada pelea en MongoDB y exponer `GET /users/me/stats` con un *aggregation pipeline*, sin que una caída de MongoDB tumbe la API.
+- **Técnica de prompting:**
+  - La spec breve como prompt, con las decisiones a validar y las pruebas existentes que cambian listadas desde la v0.1 (lección de `be-002`).
+  - **Doble implementación comprobada:** las pruebas corren con un almacén en memoria y, con `TEST_MONGODB_URI`, con MongoDB real, para confirmar que ambos dan lo mismo.
+  - Lectura del código de PyMongo para entender un fallo intermitente, en lugar de silenciar la advertencia.
+  - Pruebas de mutación y smoke test con MongoDB detenido a mitad de la sesión.
+- **Prompt (literal):**
+  1. "I reviewed and marked A-007 and A-008, I also pushed the branch, still waiting for feature/backend-db to be approved. Please go ahead with be-005-nosql-stats please." (redacción de la v0.1)
+  2. "Great then, I reviewed the spec and found no issues, the decisions are correct and a good catch for potential issues that could mess up things later, so please go ahead and implement the spec please."
+- **Resultado:**
+  - 3 commits: spec; funcionalidad con pruebas; este registro, el estado de la spec y el README.
+  - Cliente `AsyncMongoClient`, repositorio con índices y pipeline (`$match` + `$facet`), `FightDetailsStore` inyectable, `GET /users/me/stats` y el check `mongo`.
+  - 222 pruebas en verde sin servicios y 247 con PostgreSQL y MongoDB locales.
+- **Correcciones humanas:** Persona A aprobó la spec sin cambios.
+- **Correcciones de la IA sobre su propio trabajo:**
+  - La spec preveía 2 pruebas existentes modificadas; fueron 5. Las otras tres creaban la app sin inyectar el almacén, y una consultaba `/health` contra un MongoDB apagado.
+  - Su primer intento de contener el socket sin cerrar de PyMongo (recolectar dentro de la prueba) no funcionó: el cliente seguía referenciado. Se movió al cierre de una fixture.
+- **Decisiones propias de la IA, a validar:**
+  - Ignorar solo esa `ResourceWarning`, y solo en las dos pruebas que apuntan a un puerto cerrado.
+  - Con MongoDB caído, `POST /fights` espera ~3 s antes de responder `202` (queda para `be-006`).
+- **Lecciones:**
+  - Con `filterwarnings = error`, un recurso sin cerrar en una librería aparece como fallo en una prueba al azar. Reproducirlo fuera de pytest, con `tracemalloc`, mostró dónde se creaba el socket.
+  - Probar el sustituto en memoria contra el servicio real evita que el sustituto mienta.
+- **Revisión:** [ ] revisado por Persona A antes del PR
 
 ---
 
