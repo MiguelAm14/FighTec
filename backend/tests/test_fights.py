@@ -21,7 +21,7 @@ from app.repositories.fight_repository import FightRepository
 from app.services.auth_service import AuthService
 from app.services.fight_service import FightService
 from app.services.google_auth import GoogleIdentity
-from db_support import app_client, sqlite_url
+from db_support import InMemoryFightDetails, app_client, sqlite_url
 
 UTC_Z = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 INT32_MAX = 2_147_483_647
@@ -272,7 +272,7 @@ async def test_history_same_date_order(db_session: AsyncSession) -> None:
         db_session.add(new_fight(user_id, same_date, fight_id=fight_id))
     await db_session.commit()
 
-    history = await FightService(db_session).history(user_id, limit=20, offset=0)
+    history = await FightService(db_session, InMemoryFightDetails()).history(user_id, limit=20, offset=0)
     assert [fight.id for fight in history] == [high, low]
 
 
@@ -294,7 +294,7 @@ async def test_ranking_order_and_values(db_session: AsyncSession) -> None:
             db_session.add(new_fight(ids[key], now, won=won))
     await db_session.commit()
 
-    ranking = await FightService(db_session).ranking(limit=20)
+    ranking = await FightService(db_session, InMemoryFightDetails()).ranking(limit=20)
 
     # wins desc → winRate desc (= menos peleas con las mismas wins) → totalFights asc → userId asc
     assert [entry.user_id for entry in ranking] == [ids[k] for k in ("f", "b", "c", "a", "d", "e")]
@@ -305,7 +305,7 @@ async def test_ranking_order_and_values(db_session: AsyncSession) -> None:
     assert by_user[ids["f"]].win_rate == 0.6
     assert by_user[ids["e"]].win_rate == 0.0
 
-    top = await FightService(db_session).ranking(limit=3)
+    top = await FightService(db_session, InMemoryFightDetails()).ranking(limit=3)
     assert [entry.user_id for entry in top] == [ids[k] for k in ("f", "b", "c")]
 
 

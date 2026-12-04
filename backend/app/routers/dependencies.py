@@ -1,6 +1,6 @@
 """Dependencias compartidas de los routers: sesión de BD, settings y usuario actual (AUTH-04).
 
-be-004 y be-005 protegen sus endpoints con `CurrentUserDep`.
+be-004 y be-005 protegen sus endpoints con `CurrentUserDep`; be-005 agrega `FightDetailsDep`.
 """
 
 import logging
@@ -15,6 +15,7 @@ from app.core.config import Settings, get_settings
 from app.core.security import InvalidTokenError
 from app.schemas.base import ErrorResponse
 from app.services.auth_service import AuthService, CurrentUser
+from app.services.fight_service import FightDetailsStore
 
 logger = logging.getLogger(__name__)
 
@@ -32,8 +33,14 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
         yield session
 
 
+def get_fight_details(request: Request) -> FightDetailsStore:
+    """Almacén del detalle de las peleas (be-005): MongoDB, o el que inyecten las pruebas."""
+    return request.app.state.fight_details
+
+
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+FightDetailsDep = Annotated[FightDetailsStore, Depends(get_fight_details)]
 
 
 UNAUTHORIZED_RESPONSE = {
