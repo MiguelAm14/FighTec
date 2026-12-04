@@ -172,7 +172,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Los experimentos encontraron fallas que la lectura no ve: la prueba de *drift* parecía cubrir el esquema y no cubría los `CHECK`.
   - Llevar hallazgos propios a la IA revisora y pedirle confirmar o refutar cada uno contra el código dio una revisión concreta, no genérica.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ### A-005 · 2026-12-03 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`be-002-database`](specs/be-002-database.md) / `feature/backend-db`.
@@ -208,7 +208,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - La revisión encontró un error que la IA se había causado a sí misma (su guarda del loop contra sus propias pruebas). Una guarda nueva hay que probarla también contra las pruebas que ya existen.
   - En Windows, un puerto cerrado en *localhost* tarda unos 2 s en fallar: las mediciones de tiempo dependen del sistema operativo.
   - La verificación manual con Docker encontró lo que las pruebas con SQLite no podían: en Windows, `localhost` intenta primero IPv6 y Docker solo publica en IPv4, así que cada conexión esperaba hasta el *timeout*. Se cambiaron las URLs locales a `127.0.0.1`.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ---
 
