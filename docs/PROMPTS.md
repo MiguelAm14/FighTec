@@ -237,7 +237,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Leer el código de la librería, y no solo su documentación, evitó un `500` en un caso de error real.
   - Con la spec breve, la revisión fue rápida y la aprobación no necesitó cambios.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ---
 
