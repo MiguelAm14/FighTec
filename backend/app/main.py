@@ -1,10 +1,11 @@
-"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06, DB-01, DB-04, DB-11).
+"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06, DB-01, DB-04, DB-11, AUTH-01).
 
 Se arranca en modo fábrica, para que importar este módulo no lea la configuración.
 En Windows, psycopg necesita SelectorEventLoop (DB-04):
     uvicorn app.main:create_app --factory --reload --loop asyncio:SelectorEventLoop
 """
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -16,8 +17,11 @@ from app.core.config import API_VERSION, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import create_engine_from_url, create_session_factory, ensure_compatible_event_loop
 from app.db.health import make_postgres_check
-from app.routers import health
+from app.routers import auth, health, users
+from app.services.google_auth import GoogleVerifier, verify_google_id_token
 from app.services.health_service import HealthService
+
+logger = logging.getLogger(__name__)
 
 CONTRACT_URL = "https://github.com/MiguelAm14/FighTec/blob/main/docs/API_CONTRACT.md"
 
@@ -27,8 +31,9 @@ pelea en la app Android y el resultado se guarda en la nube para el **ranking** 
 su **historial** y sus **estadísticas**.
 
 **Autenticación:** los endpoints con candado requieren el header
-`Authorization: Bearer <token>`. El token se obtiene en `POST /auth/google`, disponible a partir
-de la spec `be-003`; en ese momento aparece aquí el botón **Authorize**.
+`Authorization: Bearer <token>`. El token se obtiene en `POST /auth/google`; para probar sin
+Google, `scripts/create_test_user.py` crea un usuario de prueba e imprime su token. Pégalo en el
+botón **Authorize**.
 
 **Contrato completo** (ejemplos, reglas de validación, flujo de la cola de mensajes):
 [docs/API_CONTRACT.md]({CONTRACT_URL})
@@ -44,16 +49,22 @@ OPENAPI_TAGS = [
 
 
 def create_app(
-    *, engine: AsyncEngine | None = None, health_service: HealthService | None = None
+    *,
+    engine: AsyncEngine | None = None,
+    health_service: HealthService | None = None,
+    google_verifier: GoogleVerifier | None = None,
 ) -> FastAPI:
     """Construye la app.
 
     - `engine`: motor inyectado (pruebas). Si no se pasa, se crea desde DATABASE_URL, sin
       conectarse; la app lo cierra al apagarse. Un motor inyectado lo cierra quien lo inyectó.
     - `health_service`: si se inyecta, no se registran checks por defecto (DB-11).
+    - `google_verifier`: verificador del idToken (las pruebas inyectan uno falso, AUTH-01).
     """
     settings = get_settings()
     configure_logging(settings.log_level)
+    if settings.uses_dev_jwt_secret:
+        logger.warning("JWT_SECRET no está definida: se usa el secreto de desarrollo (AUTH-07)")
 
     owns_engine = engine is None
     db_engine = engine if engine is not None else create_engine_from_url(settings.database_url)
@@ -85,6 +96,10 @@ def create_app(
         health_service.register("postgres", make_postgres_check(db_engine))  # crítico
         # be-005 y be-006 registran mongo y rabbitmq.
     app.state.health_service = health_service
+    app.state.google_verifier = google_verifier or verify_google_id_token
+
+    app.include_router(auth.router)
+    app.include_router(users.router)
     app.include_router(health.router)
 
     @app.get("/", include_in_schema=False)

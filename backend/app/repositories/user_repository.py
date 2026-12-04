@@ -26,3 +26,10 @@ class UserRepository:
     async def get_by_google_sub(self, google_sub: str) -> User | None:
         result = await self._session.execute(select(User).where(User.google_sub == google_sub))
         return result.scalar_one_or_none()
+
+    async def update_profile(self, user: User, *, name: str, avatar_url: str | None) -> User:
+        """be-003: datos que pueden cambiar en Google entre un login y otro."""
+        user.name = name
+        user.avatar_url = avatar_url
+        await self._session.flush()
+        return user
