@@ -343,7 +343,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Decir qué decisión no convence y pedir alternativas dio una opción mejor que aceptar o rechazar la propuesta original.
   - El bloqueo de la cola con `requeue` solo apareció al probar con más mensajes que el *prefetch*.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ### A-011 · 2026-12-04 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`be-006-queue`](specs/be-006-queue.md) / `feature/backend-queue`.
@@ -368,7 +368,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Leer el código de la librería confirmó un detalle que la documentación no aclaraba: con `fail_fast=False`, la conexión inicial bloquea.
   - Detener el broker con el servidor en marcha mostró de punta a punta el respaldo y la reconexión, que las pruebas cubren por separado.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ---
 
