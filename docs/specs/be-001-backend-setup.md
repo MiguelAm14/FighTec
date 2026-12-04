@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Implementada (v0.2) · pendiente: CA-11 y CA-13 (verificación manual) |
+| **Estado** | Implementada (v0.3) · pendiente: CA-11 y CA-13 (verificación manual) |
 | **Etiqueta** | `SETUP` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona B o C (PR) |
@@ -41,7 +41,7 @@ No existe backend. Antes de conectar bases de datos, autenticación o colas hace
 | `SETUP-02` | Toda la configuración se lee en `app/core/config.py` desde variables de entorno y, opcionalmente, desde `backend/.env`, sin importar desde qué carpeta se ejecute el servidor. Las variables de entorno tienen prioridad sobre `.env`. El código no contiene secretos. `backend/.env.example` documenta **todas** las variables con valores de ejemplo, sin secretos reales. |
 | `SETUP-03` | `ENVIRONMENT` acepta `development` (default) o `production`. Con `production`, el arranque **falla** si `DATABASE_URL`, `MONGODB_URI` o `RABBITMQ_URL` no se definieron explícitamente, en lugar de usar los valores de `localhost`. El error lista los **nombres** de las variables faltantes, nunca valores. `JWT_SECRET` es **opcional** en esta spec. |
 | `SETUP-04` | `LOG_LEVEL` (`DEBUG`, `INFO`, `WARNING` o `ERROR`; default `INFO`) fija, al arrancar, el nivel de los loggers de la aplicación (`app.*`), que escriben en la salida de error estándar. Un valor inválido hace fallar el arranque. |
-| `SETUP-05` | OpenAPI expone título, versión, descripción y la descripción de cada *tag* (`auth`, `users`, `fights`, `ranking`, `health`). La descripción incluye el enlace **absoluto** al contrato: `https://github.com/AngelLira11/FighTec/blob/main/docs/API_CONTRACT.md`. Swagger UI está en `/docs` y ReDoc en `/redoc`. Swagger conserva el token entre recargas (`persistAuthorization`), aunque el botón **Authorize** recién aparece en `be-003`. |
+| `SETUP-05` | OpenAPI expone título, versión, descripción y la descripción de cada *tag* (`auth`, `users`, `fights`, `ranking`, `health`). La descripción incluye el enlace **absoluto** al contrato: `https://github.com/MiguelAm14/FighTec/blob/main/docs/API_CONTRACT.md`. Swagger UI está en `/docs` y ReDoc en `/redoc`. Swagger conserva el token entre recargas (`persistAuthorization`), aunque el botón **Authorize** recién aparece en `be-003`. |
 | `SETUP-06` | `GET /` redirige a `/docs` y no aparece en el esquema de OpenAPI. |
 | `SETUP-07` | `GET /health` responde con la forma del contrato §5.7: `{status, version, checks}`, cada check con `"ok"` o `"error"`. **Regla de estados, con precedencia `error` > `degraded` > `ok`:** <br>• falla algún check crítico (PostgreSQL) → `503` + `"error"`, aunque también fallen no críticos; <br>• fallan solo no críticos → `200` + `"degraded"`; <br>• todos pasan → `200` + `"ok"`; <br>• sin checks registrados → `200`, `"ok"`, `checks: {}`. |
 | `SETUP-08` | En OpenAPI, `/health` tiene resumen y descripción (qué revisa, la regla de estados y que Render lo usa), y declara las respuestas `200` (ejemplos `ok` y `degraded`) y `503` (ejemplo `error`) con el mismo esquema. |
@@ -286,3 +286,4 @@ Se revisará en `be-007` (opción: `uv pip compile --universal`).
 |---|---|---|---|
 | v0.1 | 2026-12-01 | Persona A (con Claude Code) | Borrador inicial. |
 | v0.2 | 2026-12-02 | Persona A (revisión) + Claude Code | Cambios bloqueantes: checks no bloqueantes que no suprimen la cancelación (`SETUP-10`); `JWT_SECRET` opcional; pruebas aisladas de `.env` y del entorno, con `pythonpath` y `test_config.py`; `httpx` → `httpx2`. Recomendaciones incorporadas: `503` documentado en `/health`; enlace absoluto al contrato; puertos en `127.0.0.1` e imagen `4-management`; Authorize en `be-003`; arranque fallido en producción sin URLs; precedencia `error` > `degraded`; logging seguro de checks fallidos; efecto definido de `LOG_LEVEL` y `ENVIRONMENT`; matriz completa de imports; *timeout* inyectable con cota medible; `cache_clear()` para lecturas directas; healthchecks y verificación de credenciales; `pip install` con red y `pytest` sin red; decisión explícita sobre dependencias transitivas; nota de Python para `be-007`. |
+| v0.3 | 2026-12-03 | MiguelAm14 (con Claude Code) | `SETUP-05`: el enlace absoluto al contrato apunta al repositorio nuevo (`MiguelAm14/FighTec`), porque el original quedará archivado. |
