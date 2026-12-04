@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador (v0.2) |
+| **Estado** | Implementada (v0.2) |
 | **Etiqueta** | `FIGHT` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona B o C (PR) |
@@ -88,15 +88,28 @@ Sobre SQLite con la BD migrada. Las marcadas [sqlite, postgres] corren además e
 | `test_openapi_fights_and_ranking` | CA-6 |
 
 ## 8. Tareas
-- [ ] Manejador de BD no disponible (`FIGHT-03`)
-- [ ] Schemas, `FightService`, repositorio y routers (`FIGHT-01`, `FIGHT-02`, `FIGHT-04` a `FIGHT-06`)
-- [ ] Pruebas en verde, también contra PostgreSQL local
-- [ ] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
+- [x] Manejador de BD no disponible (`FIGHT-03`)
+- [x] Schemas, `FightService`, repositorio y routers (`FIGHT-01`, `FIGHT-02`, `FIGHT-04` a `FIGHT-06`)
+- [x] Pruebas en verde, también contra PostgreSQL local
+- [x] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
 
 **Commits previstos (4):** la spec, su revisión v0.2, la funcionalidad con sus pruebas, y la documentación.
 
 ## 9. Notas de implementación
-Se llena al terminar.
+1. **`UNAUTHORIZED_RESPONSE`** (documentación del `401` en Swagger) pasó de `routers/users.py` a `routers/dependencies.py`, junto a `get_current_user`, para que lo compartan los tres routers protegidos.
+2. **`POST /auth/google`** documenta su `503` con dos ejemplos: Google no disponible y BD no disponible.
+3. **`test_db_unavailable_returns_503`** cubre también `POST /auth/google`, además de los endpoints de CA-3, porque `FIGHT-03` aplica a todo endpoint que usa la BD.
+4. **Tipos estrictos:** además de los casos de CA-2, se prueba que `playerWon: 1`, `hpLeft: 35.5` y `playerWon: null` dan `422`.
+5. **`win_rate()`** vive en `services/fight_service.py`; `be-005` la importa de ahí.
+6. **Pruebas de mutación:** sin el manejador del `503`, fallan 6 pruebas (los endpoints responden `500`); sin el desempate por `totalFights`, falla la prueba del ranking.
+
+### Verificación (2026-12-04)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| CA-1 a CA-6 | ✅ | `pytest` con SQLite: **207 en verde** y 25 *skipped* (variantes PostgreSQL); 35 más que en `be-003`. |
+| PostgreSQL local | ✅ | Con `TEST_DATABASE_URL` (Docker): **232 en verde**, 0 *skipped*. Incluye el historial con la misma fecha y el ranking. |
+| Smoke test con uvicorn | ✅ | BD SQLite migrada con Alembic y token del script: `POST /fights` → `202` con `status: "processed"`; `playerWon: "yes"` → `422`; `GET /fights/me` → la pelea, con `createdAt` en `Z`; `GET /ranking` sin token → `winRate: 1.0`; `/docs` → `200`. |
 
 ## 10. Historial de revisiones
 

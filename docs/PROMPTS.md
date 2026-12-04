@@ -38,6 +38,8 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | A-004 | 2026-12-03 | claude.ai (Claude Sonnet 5.5) | Revisión técnica de la spec be-002 v0.1 | `feature/backend-db` |
 | A-005 | 2026-12-03 | Claude Code (Claude Opus 5.5) | Spec be-002 (v0.1 y v0.2) e implementación de la capa de datos | `feature/backend-db` |
 | A-006 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-003 e implementación del inicio de sesión con Google | `feature/backend-auth` |
+| A-007 | 2026-12-04 | Claude Code (Claude Sonnet 5.5) | Revisión técnica de la spec be-004 v0.1 | `feature/backend-fights` |
+| A-008 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-004 e implementación de peleas, historial y ranking | `feature/backend-fights` |
 
 ### A-001 · 2026-12-01 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** ninguna (sesión de planeación, en modo plan sin permisos de edición).
@@ -238,6 +240,57 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Leer el código de la librería, y no solo su documentación, evitó un `500` en un caso de error real.
   - Con la spec breve, la revisión fue rápida y la aprobación no necesitó cambios.
 - **Revisión:** [✓] revisado por Persona A antes del PR
+
+### A-007 · 2026-12-04 · Claude Code (Claude Sonnet 5.5)
+- **Spec / rama:** [`be-004-fights-ranking`](specs/be-004-fights-ranking.md) / `feature/backend-fights`.
+- **Objetivo:** revisar la spec `be-004` v0.1 contra el contrato antes de aprobarla, incluidas las decisiones que la sesión autora pedía validar.
+- **Técnica de prompting:**
+  - **Otro modelo, en una sesión aparte, como revisor** (como en A-004), esta vez en Claude Code: con acceso al repositorio, pudo comprobar afirmaciones ejecutando código.
+  - La spec y el contrato como contexto (`@docs/specs/be-004-fights-ranking.md`, `@docs/API_CONTRACT.md`).
+  - Las 5 decisiones de la sesión autora pegadas aparte, para auditarlas una por una.
+  - Permiso explícito para incluir los cambios directamente en la spec.
+- **Prompt (literal, sin el bloque pegado de decisiones):**
+  > Hi there! Help me build a robust response to this spec, I need to either approve/reject it or suggest any changes, please make me a summary of relevant facts, check for any conflicting information, or if you need to know anything to make a better one just ask me, keep everything in this session please.
+  > If there are any fixes, just include them please, if there are none I'll approve it right away.
+  > @docs/specs/be-004-fights-ranking.md is the spec to review.
+  > @docs/API_CONTRACT.md is the current API contract to review against.
+  > These are some decisions taken by claude in another session, also look into these: […]
+- **Resultado:** la spec v0.2. Los cambios principales:
+  - **`503` en todo endpoint con la BD caída.** La v0.1 solo capturaba el error al guardar, pero `get_current_user` consulta la BD antes: `GET /users/me` respondía `500` (comprobado con SQLite inaccesible y PostgreSQL en un puerto cerrado).
+  - **Techo de 32 bits** en IDs y `offset`: un ID de `3000000000` pasaba la validación y PostgreSQL lo rechazaba con `500`. **Tipos estrictos** en el cuerpo (`"35"` o `"yes"` no se convierten).
+  - Historial desempatado por `id`; `position` sin posiciones compartidas.
+  - **Ranking sin división en SQL:** ordenar por `totalFights` asc equivale a `winRate` desc cuando las victorias son iguales. `SUM(CASE …)`, porque PostgreSQL no tiene `SUM(boolean)`.
+  - `FightRecord` con los contadores, respuestas documentadas por endpoint y pendientes para `be-006` (el `503` antes de encolar; idempotencia por `fightId`).
+- **Correcciones humanas:** Persona A revisó los cambios y pidió a Claude Code (Opus) comprobar su consistencia antes de implementar (A-008).
+- **Lecciones:**
+  - Un revisor que puede ejecutar código encontró un `500` real que la lectura de la spec no mostraba.
+  - Probar con PostgreSQL y no solo con SQLite importa: el desborde de 32 bits solo falla en PostgreSQL.
+- **Revisión:** [ ] revisado por Persona A antes del PR
+
+### A-008 · 2026-12-04 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`be-004-fights-ranking`](specs/be-004-fights-ranking.md) / `feature/backend-fights`.
+- **Objetivo:** `POST /fights`, `GET /fights/me` y `GET /ranking` según el contrato, guardando en PostgreSQL, con un diseño al que `be-005` (MongoDB) y `be-006` (cola) se conectan sin cambiar los endpoints.
+- **Técnica de prompting:**
+  - La spec breve como prompt, con las decisiones a validar listadas para el revisor.
+  - **Verificación de la revisión antes de implementarla:** la IA contrastó las afirmaciones de la v0.2 con el código (la consulta del usuario antes del guardado, la equivalencia del orden del ranking, la regla `DB-14`).
+  - **Pruebas de mutación** y la suite completa contra PostgreSQL local.
+- **Prompt (literal):**
+  1. "I reviewed A-006, tested what is possible without Persona C contributions so please continue with be-004-fights-ranking." (redacción de la v0.1)
+  2. "Did the changes using Claude Code Sonnet 5.5, please check these fixes for consistency, if everything looks ok, please go ahead and implement the spec."
+- **Resultado:**
+  - 4 commits: spec v0.1; revisión v0.2 (A-007); funcionalidad con pruebas; este registro y el estado de la spec.
+  - `FightService.submit()`/`process()`, `FightRepository.list_by_user()`/`ranking()`, routers `fights` y `ranking`, y un manejador único del `503`.
+  - 207 pruebas en verde con SQLite (35 nuevas) y 232 contra PostgreSQL local.
+  - Smoke test con uvicorn: `202`, `422`, historial y ranking reales.
+- **Correcciones humanas:** la revisión de la v0.1 (A-007): sobre todo el `500` con la BD caída antes de llegar al guardado, y el desborde de 32 bits en PostgreSQL.
+- **Decisiones propias de la IA, a validar:**
+  - La documentación del `401` se comparte desde `routers/dependencies.py`.
+  - `POST /auth/google` documenta su `503` con dos ejemplos (Google y BD).
+  - `win_rate()` vive en `services/fight_service.py` para que `be-005` la reuse.
+- **Lecciones:**
+  - La v0.1 de la IA capturaba el error de BD solo donde lo esperaba (al guardar). Un manejador global cubre también lo que ocurre antes, en las dependencias.
+  - Las pruebas de mutación confirmaron que las del `503` y del ranking detectan lo que dicen detectar.
+- **Revisión:** [ ] revisado por Persona A antes del PR
 
 ---
 
