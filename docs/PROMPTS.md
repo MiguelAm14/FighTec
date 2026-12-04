@@ -37,6 +37,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | A-003 | 2026-12-02 | Claude Code (Claude Opus 5.5) | Spec be-001, revisión v0.2 e implementación de la base FastAPI | `feature/backend-setup` |
 | A-004 | 2026-12-03 | claude.ai (Claude Sonnet 5.5) | Revisión técnica de la spec be-002 v0.1 | `feature/backend-db` |
 | A-005 | 2026-12-03 | Claude Code (Claude Opus 5.5) | Spec be-002 (v0.1 y v0.2) e implementación de la capa de datos | `feature/backend-db` |
+| A-006 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-003 e implementación del inicio de sesión con Google | `feature/backend-auth` |
 
 ### A-001 · 2026-12-01 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** ninguna (sesión de planeación, en modo plan sin permisos de edición).
@@ -209,6 +210,34 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - En Windows, un puerto cerrado en *localhost* tarda unos 2 s en fallar: las mediciones de tiempo dependen del sistema operativo.
   - La verificación manual con Docker encontró lo que las pruebas con SQLite no podían: en Windows, `localhost` intenta primero IPv6 y Docker solo publica en IPv4, así que cada conexión esperaba hasta el *timeout*. Se cambiaron las URLs locales a `127.0.0.1`.
 - **Revisión:** [✓] revisado por Persona A antes del PR
+
+### A-006 · 2026-12-04 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`be-003-auth`](specs/be-003-auth.md) / `feature/backend-auth`.
+- **Objetivo:** cambiar el `idToken` de Google por un token propio, exponer `GET /users/me` con el botón **Authorize** de Swagger y dar a Persona B un usuario de prueba sin Google.
+- **Técnica de prompting:**
+  - La spec como prompt, en un **formato breve** (requisitos, criterios y decisiones a validar), acordado tras `be-002` para no saturar al equipo.
+  - La spec lista desde el inicio las pruebas existentes que cambian, una lección de la revisión de `be-002`.
+  - Verificación del comportamiento real de las librerías antes de mapear errores: el código fuente de `google-auth` y la advertencia de PyJWT con claves cortas.
+- **Prompt (literal):**
+  1. "Pushed the local feature/backend-db and opened the pr awaiting for confirmation, please go ahead with be-003."
+  2. "For this one I didn't find any open issues or any recommendations so spec approved, please go ahead and implement it."
+- **Resultado:**
+  - 5 commits: spec; configuración y JWT; endpoints y dependencias; script de usuario de prueba y README; este registro.
+  - 172 pruebas en verde (37 nuevas), con un verificador de Google falso (sin red).
+  - Smoke test con uvicorn: token del script aceptado; `401` sin token; un `idToken` mal formado, rechazado por la librería real.
+  - Pendiente: CA-7 (login real), en cuanto Persona C entregue el Web Client ID.
+- **Correcciones humanas:** Persona A aprobó la spec sin cambios.
+- **Correcciones de la IA sobre su propio trabajo:**
+  - Su primer mapeo de errores de Google solo capturaba `ValueError`. Al revisar el código de `google-auth`, encontró que un emisor incorrecto lanza `GoogleAuthError`, que habría terminado en `500`. Se corrigió antes del commit.
+  - En Git Bash, la salida del script mostraba los acentos mal (cp1252); se forzó UTF-8.
+- **Decisiones propias de la IA, a validar:**
+  - El mínimo de 32 caracteres de `JWT_SECRET` se exige también en desarrollo.
+  - Alias `CurrentUser` en services para respetar la matriz de capas.
+  - `google_sub` de los usuarios de prueba con el prefijo `test:`.
+- **Lecciones:**
+  - Leer el código de la librería, y no solo su documentación, evitó un `500` en un caso de error real.
+  - Con la spec breve, la revisión fue rápida y la aprobación no necesitó cambios.
+- **Revisión:** [ ] revisado por Persona A antes del PR
 
 ---
 

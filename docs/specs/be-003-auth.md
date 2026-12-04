@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador (v0.1) |
+| **Estado** | Implementada (v0.1) · pendiente: CA-7 (login real, espera el Web Client ID de Persona C) |
 | **Etiqueta** | `AUTH` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona B o C (PR) |
@@ -107,15 +107,26 @@ Todas sobre SQLite, con el verificador de Google falso.
 | Login real desde la app | CA-7 (manual) |
 
 ## 8. Tareas
-- [ ] Dependencias, configuración y `core/security.py` (`AUTH-03`, `AUTH-07`)
-- [ ] Verificador de Google, `AuthService`, dependencias y routers (`AUTH-01`, `AUTH-02`, `AUTH-04` a `AUTH-06`)
-- [ ] Script de usuario de prueba y README (`AUTH-08`)
-- [ ] Pruebas en verde
-- [ ] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
+- [x] Dependencias, configuración y `core/security.py` (`AUTH-03`, `AUTH-07`)
+- [x] Verificador de Google, `AuthService`, dependencias y routers (`AUTH-01`, `AUTH-02`, `AUTH-04` a `AUTH-06`)
+- [x] Script de usuario de prueba y README (`AUTH-08`)
+- [x] Pruebas en verde
+- [x] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
 - [ ] CA-7 cuando Persona C entregue el Web Client ID
 
 ## 9. Notas de implementación
-*(Se llena al terminar el lote.)*
+1. **El largo mínimo de `JWT_SECRET` (32) se exige siempre que esté definida**, no solo en producción: PyJWT emite `InsecureKeyLengthWarning` con claves HMAC más cortas. El secreto de desarrollo cumple el mínimo.
+2. **Emisor incorrecto:** `google-auth` lo reporta con `GoogleAuthError`, que no es `ValueError` (se comprobó en su código fuente). Sin mapearlo aparte, habría sido un `500`; ahora es `401`, igual que los demás fallos del token. `TransportError` (Google no responde) es `503`.
+3. **Capas:** los routers reciben el usuario como `CurrentUser`, un alias que exporta `services/auth_service.py`, para no importar `models` (matriz de `be-001`).
+4. **El script fuerza salida UTF-8:** en Git Bash, Python escribía en cp1252 y los acentos salían mal.
+
+### Verificación (2026-12-04)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| CA-1 a CA-6 | ✅ | `pytest`: **172 pruebas en verde** y 23 *skipped* (variantes PostgreSQL de `be-002`); 37 nuevas. |
+| Smoke test con uvicorn | ✅ | BD SQLite migrada con Alembic y token del script: `GET /users/me` → `200` con `createdAt` en `Z`; sin token → `401` con `WWW-Authenticate: Bearer`; `POST /auth/google` con un `idToken` mal formado, verificado por la librería real → `401`. |
+| CA-7 | ⏳ pendiente | Requiere el Web Client ID de Persona C (`PENDING.md`, C-1). |
 
 ## 10. Historial de revisiones
 
