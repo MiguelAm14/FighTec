@@ -1,4 +1,4 @@
-"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06, DB-01, DB-04, DB-11, AUTH-01).
+"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06, DB-01, DB-04, DB-11, AUTH-01, FIGHT-03).
 
 Se arranca en modo fábrica, para que importar este módulo no lea la configuración.
 En Windows, psycopg necesita SelectorEventLoop (DB-04):
@@ -17,7 +17,8 @@ from app.core.config import API_VERSION, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import create_engine_from_url, create_session_factory, ensure_compatible_event_loop
 from app.db.health import make_postgres_check
-from app.routers import auth, health, users
+from app.routers import auth, fights, health, ranking, users
+from app.routers.errors import register_error_handlers
 from app.services.google_auth import GoogleVerifier, verify_google_id_token
 from app.services.health_service import HealthService
 
@@ -100,7 +101,10 @@ def create_app(
 
     app.include_router(auth.router)
     app.include_router(users.router)
+    app.include_router(fights.router)
+    app.include_router(ranking.router)
     app.include_router(health.router)
+    register_error_handlers(app)  # FIGHT-03: BD no disponible → 503
 
     @app.get("/", include_in_schema=False)
     async def root() -> RedirectResponse:

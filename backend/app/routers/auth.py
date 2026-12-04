@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.routers.dependencies import SessionDep, SettingsDep
+from app.routers.errors import DB_UNAVAILABLE_DETAIL
 from app.schemas.auth import AuthResponse, GoogleLoginRequest
 from app.schemas.base import ErrorResponse
 from app.schemas.user import UserResponse
@@ -41,8 +42,18 @@ def get_google_verifier(request: Request) -> GoogleVerifier:
         },
         status.HTTP_503_SERVICE_UNAVAILABLE: {
             "model": ErrorResponse,
-            "description": "Google no responde o el servidor no tiene configurado `GOOGLE_CLIENT_ID`.",
-            "content": {"application/json": {"example": {"detail": GOOGLE_UNAVAILABLE_DETAIL}}},
+            "description": (
+                "Google no responde, el servidor no tiene configurado `GOOGLE_CLIENT_ID` "
+                "o la base de datos no está disponible."
+            ),
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "google": {"summary": "Google no disponible", "value": {"detail": GOOGLE_UNAVAILABLE_DETAIL}},
+                        "database": {"summary": "BD no disponible", "value": {"detail": DB_UNAVAILABLE_DETAIL}},
+                    }
+                }
+            },
         },
     },
 )
