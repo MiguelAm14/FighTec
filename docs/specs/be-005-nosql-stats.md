@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Implementada (v0.1) |
 | **Etiqueta** | `NOSQL` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona B o C (PR) |
@@ -89,14 +89,28 @@ backend/requirements.txt                     # mod: pymongo==4.20.2
 | `test_openapi_stats` | CA-6 |
 
 ## 8. Tareas
-- [ ] Cliente, repositorio, service y endpoint (`NOSQL-01` a `NOSQL-07`)
-- [ ] Pruebas en verde, también contra MongoDB y PostgreSQL locales
-- [ ] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
+- [x] Cliente, repositorio, service y endpoint (`NOSQL-01` a `NOSQL-07`)
+- [x] Pruebas en verde, también contra MongoDB y PostgreSQL locales
+- [x] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
 
 **Commits previstos (3):** la spec, la funcionalidad con sus pruebas, y la documentación.
 
 ## 9. Notas de implementación
-Se llena al terminar.
+1. **Más pruebas existentes cambiaron** que las dos que listaba §4: otras tres llamadas directas a `create_app()` (dos en `test_health_postgres.py` y una en `test_config.py`) ahora inyectan el almacén en memoria. Sin eso, construían un cliente real de MongoDB, y una de ellas consultaba `/health` contra un MongoDB apagado.
+2. **Socket sin cerrar de PyMongo 4.20.2 en las pruebas con un puerto cerrado.** En Windows, un puerto cerrado tarda ~2 s en rechazar la conexión. Si el cliente se cierra antes, cancela la conexión en curso, y PyMongo no cierra el socket ante `CancelledError` (solo ante `OSError` y `TimeoutError`; se comprobó en su código). Con `filterwarnings = error`, la `ResourceWarning` del recolector fallaba en una prueba al azar. La fixture `mongo_down` recolecta ese socket al terminar la prueba e ignora solo esa advertencia. En Linux el rechazo es inmediato. En la app solo pasaría al apagarse.
+3. **CA-1 (dos veces el mismo `fightId`)** se prueba sobre el almacén (`test_insert_twice_keeps_one_document`): procesar dos veces el mismo `FightRecord` también repetiría el `INSERT` en PostgreSQL, y esa idempotencia es de `be-006`.
+4. **Con MongoDB caído, `POST /fights` tarda ~3 s** (el `serverSelectionTimeoutMS`) antes de responder `202`. Es aceptable para la demo; con la cola de `be-006`, la escritura en MongoDB sale de la petición.
+5. **Pruebas de mutación:** con el desempate del favorito invertido en el pipeline, falla la variante MongoDB de `test_user_stats_values`; sin el `try` alrededor de la escritura en MongoDB, falla `test_submit_fight_when_mongo_fails`.
+
+**Pendiente para `be-006`:** el consumidor debe reintentar la escritura en MongoDB que hoy solo se registra en el log (`NOSQL-03`).
+
+### Verificación (2026-12-04)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| CA-1 a CA-6 | ✅ | `pytest` sin servicios: **222 en verde** y 25 *skipped* (variantes PostgreSQL y MongoDB). |
+| MongoDB y PostgreSQL locales | ✅ | Con `TEST_DATABASE_URL` y `TEST_MONGODB_URI` (Docker): **247 en verde**, 0 *skipped*. El almacén en memoria y MongoDB dan el mismo resultado. |
+| Smoke test con uvicorn | ✅ | MongoDB real (base temporal) y SQLite migrada: `/health` → `mongo: "ok"`; `POST /fights` → `202`; `GET /users/me/stats` → los contadores enviados. Con MongoDB detenido: `/health` → `200` `degraded`; `POST /fights` → `202` y la pelea en el historial; estadísticas → `503`. El log solo nombra tipos de error. |
 
 ## 10. Historial de revisiones
 

@@ -27,7 +27,7 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 | [`be-002-database.md`](be-002-database.md) | `DB` | Persona A | Verificada | `feature/backend-db` |
 | [`be-003-auth.md`](be-003-auth.md) | `AUTH` | Persona A | Verificada | `feature/backend-auth` |
 | [`be-004-fights-ranking.md`](be-004-fights-ranking.md) | `FIGHT` | Persona A | Implementada | `feature/backend-fights` |
-| [`be-005-nosql-stats.md`](be-005-nosql-stats.md) | `NOSQL` | Persona A | Borrador | `feature/backend-nosql` |
+| [`be-005-nosql-stats.md`](be-005-nosql-stats.md) | `NOSQL` | Persona A | Implementada | `feature/backend-nosql` |
 | `be-006-queue.md` | `QUEUE` | Persona A | Planeada | `feature/backend-queue` |
 | `be-007-deploy.md` | `DEPLOY` | Persona A | Planeada | `chore/backend-deploy` |
 
