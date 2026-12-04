@@ -1,5 +1,6 @@
 """CA-2, CA-3, CA-4 (SETUP-02, SETUP-03, SETUP-04, SETUP-14): configuración."""
 
+import asyncio
 import logging
 from pathlib import Path
 
@@ -11,7 +12,8 @@ from app.core.config import MissingSettingsError, Settings, get_settings
 from app.core.logging import APP_LOGGER, configure_logging
 
 CLOUD_URLS = {
-    "DATABASE_URL": "postgresql+psycopg://user:pw@db.example.com/fightec",
+    # sslmode=require: DB-03 exige TLS en producción.
+    "DATABASE_URL": "postgresql+psycopg://user:pw@db.example.com/fightec?sslmode=require",
     "MONGODB_URI": "mongodb+srv://user:pw@cluster.example.com/",
     "RABBITMQ_URL": "amqps://user:pw@mq.example.com/vhost",
 }
@@ -70,7 +72,7 @@ def test_production_error_has_no_values(monkeypatch: pytest.MonkeyPatch) -> None
     assert "MONGODB_URI" in message and "RABBITMQ_URL" in message
     assert "DATABASE_URL" not in message  # sí estaba definida
     assert "supersecret" not in message
-    assert "localhost" not in message
+    assert "127.0.0.1" not in message
 
 
 def test_production_from_env_file_counts_as_defined(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -100,9 +102,9 @@ def test_production_rejects_empty_url(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_development_uses_local_defaults() -> None:
     settings = Settings()
     assert settings.environment == "development"
-    assert "localhost" in settings.database_url
-    assert "localhost" in settings.mongodb_uri
-    assert "localhost" in settings.rabbitmq_url
+    assert "127.0.0.1" in settings.database_url
+    assert "127.0.0.1" in settings.mongodb_uri
+    assert "127.0.0.1" in settings.rabbitmq_url
 
 
 @pytest.mark.parametrize("environment", ["development", "production"])
@@ -141,11 +143,17 @@ def test_invalid_log_level_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
         Settings()
 
 
-def test_log_level_applied_by_create_app(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_log_level_applied_by_create_app(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from app.db.engine import create_engine_from_url
     from app.main import create_app
 
     monkeypatch.setenv("LOG_LEVEL", "DEBUG")
-    create_app()
+    # Motor SQLite inyectado (DB-12): ninguna prueba construye un motor psycopg por accidente.
+    engine = create_engine_from_url(f"sqlite+aiosqlite:///{(tmp_path / 'app.db').as_posix()}")
+    try:
+        create_app(engine=engine)
+    finally:
+        asyncio.run(engine.dispose())
     assert logging.getLogger(APP_LOGGER).level == logging.DEBUG
 
 

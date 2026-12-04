@@ -35,6 +35,8 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | A-001 | 2026-12-01 | Claude Code (Claude Opus 5.5) | Diagnóstico del proyecto y plan de trabajo | — |
 | A-002 | 2026-12-01 | Claude Code (Claude Opus 5.5) | Contrato de API v1 y andamiaje SDD | `docs/api-contract` |
 | A-003 | 2026-12-02 | Claude Code (Claude Opus 5.5) | Spec be-001, revisión v0.2 e implementación de la base FastAPI | `feature/backend-setup` |
+| A-004 | 2026-12-03 | claude.ai (Claude Sonnet 5.5) | Revisión técnica de la spec be-002 v0.1 | `feature/backend-db` |
+| A-005 | 2026-12-03 | Claude Code (Claude Opus 5.5) | Spec be-002 (v0.1 y v0.2) e implementación de la capa de datos | `feature/backend-db` |
 
 ### A-001 · 2026-12-01 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** ninguna (sesión de planeación, en modo plan sin permisos de edición).
@@ -138,6 +140,74 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - La revisión humana de la spec encontró problemas reales (seguridad, pruebas frágiles, una dependencia obsoleta) **antes** de escribir código, cuando corregir era barato.
   - Fijar versiones sin revisar los rangos que declaran las dependencias produjo un pin fuera del rango soportado.
   - Antes de aceptar un paquete nuevo hay que verificar quién lo publica y por qué se recomienda.
+- **Revisión:** [✓] revisado por Persona A antes del PR
+
+### A-004 · 2026-12-03 · claude.ai (Claude Sonnet 5.5)
+- **Spec / rama:** [`be-002-database`](specs/be-002-database.md) / `feature/backend-db`.
+- **Objetivo:** revisar la spec `be-002` v0.1 antes de aprobarla, comprobando sus afirmaciones con experimentos en lugar de solo leerla.
+- **Técnica de prompting:**
+  - **Una IA distinta, en una conversación aparte, como revisora:** la spec la redactó Claude Opus 5.5 en Claude Code y la revisó Claude Sonnet 5.5 en claude.ai. Separarlas evita que la revisora herede el contexto y los puntos ciegos de la autora.
+  - **Hallazgos propios como punto de partida:** Persona A probó antes la spec en copias del código (borrar los `CHECK` y valores por defecto de una migración y correr `alembic check`; provocar un usuario duplicado con y sin `hide_parameters`; aplicar la regla de TLS a una copia) y pidió a la IA confirmar o refutar cada afirmación contra el código.
+  - La spec adjunta como contexto y una petición con formato: primero un resumen de arquitectura, luego la auditoría punto por punto con referencias a archivos y clases.
+- **Prompt (literal):**
+  > Analyze the attached be-002-database specification for my Android project. Provide a concise architectural summary of the spec, then audit the codebase to validate the open issues and discrepancies I have identified below. Reference specific files, classes, or queries where applicable to confirm or refute each claim.
+  > 1. Schema checks do not protect the migration
+  > I deleted every CHECK and server default from a generated migration. alembic check still reported no changes, on SQLite and PostgreSQL. A missing ON DELETE CASCADE was detected.
+  > The spec tests constraints on a schema built by create_all, so the migration's constraints are never exercised.
+  > The drift does not cover these constraints.
+  > 2. Disabling SQL echo does not keep personal data out of errors
+  > A duplicate-user error contained the email on both databases with echo=False. hide_parameters=True removed it. PostgreSQL's own error detail still showed the duplicated google_sub, so error messages must not be logged either.
+  > 3. Existing be-001 tests will break by adding the TLS rule because their production URLs have no sslmode. The spec does not list that file as modified.
+- **Resultado:** la IA amplió los 3 puntos, agregó un cuarto y 12 sugerencias. Todo quedó en la spec v0.2:
+  - **Cambios previos a la aprobación:**
+    1. `compare_metadata` no detecta `CHECK` ni valores por defecto, así que las restricciones se prueban sobre el esquema de la migración.
+    2. `echo=False` no saca el correo de los errores: `hide_parameters=True`, y de los errores de BD se registra solo el tipo.
+    3. La regla de TLS rompe 3 pruebas de `be-001`, y las apps de prueba sin motor inyectado chocarían con la guarda del loop en Windows.
+    4. *(Agregado por la IA)* CA-9 nunca llegaba al *timeout*: un puerto cerrado falla al instante; hace falta un servidor que acepte y no responda.
+  - **Sugerencias:** verificación contra Neon; redacción sobre los reinicios de Render; Neon despierto por el *health check* y migraciones por la conexión directa (`be-007`); `fileConfig`, `path_separator` y URL directa en Alembic; cerrar los motores de prueba; base terminada en `_test`; `pool_timeout` corto; `repr(Settings)` sin la contraseña; servicio de PostgreSQL en el CI.
+- **Correcciones humanas:**
+  - Persona A **verificó** el cuarto punto y las sugerencias antes de aprobarlos.
+  - Marcó como "por verificar" la afirmación sobre Windows y pidió a Claude Code (Opus) comprobarla. Se confirmó: el `TestClient` de Starlette ejecuta el *lifespan* sobre `ProactorEventLoop` con Python 3.14.4.
+  - Decidió **pedir a Persona C** el servicio de PostgreSQL en el CI, en lugar de modificar su archivo.
+- **Lecciones:**
+  - Los experimentos encontraron fallas que la lectura no ve: la prueba de *drift* parecía cubrir el esquema y no cubría los `CHECK`.
+  - Llevar hallazgos propios a la IA revisora y pedirle confirmar o refutar cada uno contra el código dio una revisión concreta, no genérica.
+- **Revisión:** [✓] revisado por Persona A antes del PR
+
+### A-005 · 2026-12-03 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`be-002-database`](specs/be-002-database.md) / `feature/backend-db`.
+- **Objetivo:** capa de datos relacional: motor asíncrono para Neon, modelos `users` y `fights` con integridad en la BD, migraciones con Alembic, repositorios y el check `postgres` de `/health`.
+- **Técnica de prompting:**
+  1. La IA **investigó y verificó en un entorno temporal** antes de redactar la v0.1: psycopg con el loop de Windows, `greenlet` en SQLAlchemy 2.1, *prepared statements* con el pooler de Neon. Los hallazgos quedaron en la spec.
+  2. Persona A revisó la v0.1 con otra IA en otra conversación (A-004) y trajo 4 cambios y 12 sugerencias.
+  3. La IA **comprobó la afirmación pendiente** (el `TestClient` corre sobre `ProactorEventLoop` en Windows) con un script antes de incorporarla, y publicó la v0.2.
+  4. Tras la aprobación, implementación en commits pequeños que citan los IDs, con **pruebas de mutación** para confirmar que las pruebas detectan lo que dicen detectar.
+- **Prompt (resumen fiel):**
+  1. "Done, please let us proceed with be-002" (redacción de la v0.1);
+  2. la revisión de Persona A (A-004) y la respuesta a las preguntas de la IA sobre `be-001`;
+  3. "Spec approved, please go ahead and implement it."
+- **Resultado:**
+  - 11 commits de código: dependencias; configuración (normalización de la URL, TLS en producción, URLs fuera de `repr`); paquete `app/db`; modelos; Alembic y migración inicial; pruebas de integridad; repositorios; integración en `create_app`; pruebas de salud; regla `_test`; Docker y README.
+  - **135 pruebas en verde** (64 antes) y 23 variantes PostgreSQL *skipped* sin `TEST_DATABASE_URL`.
+  - Smoke test con uvicorn real: sin `--loop`, el arranque falla con instrucciones; con la opción y sin BD, `/health` responde `503`.
+  - Con Docker: CA-11 (158 pruebas en verde contra PostgreSQL) y CA-12 (migración y `/health` en verde). Persona A verificó CA-15 contra Neon (migración por la cadena directa y `/health` en `200` por la del pooler).
+- **Correcciones humanas** (revisión de la spec v0.1, detalle en A-004):
+  - **Las pruebas de restricciones corrían sobre `create_all`**, así que nunca probaban los `CHECK` de la migración, y la prueba de *drift* no los ve. La prueba de mutación lo confirmó: sin los `CHECK`, el *drift* pasa y solo fallan las pruebas sobre el esquema migrado.
+  - **`echo=False` no bastaba** para sacar el correo de los errores: se agregó `hide_parameters=True` y la regla de registrar solo el tipo de error.
+  - **La regla de TLS rompía 3 pruebas de `be-001`** que la v0.1 no listaba. Además, la IA no había previsto que toda app de prueba sin motor inyectado chocaría con su propia guarda del loop en Windows. Se reprodujo al cablear `main.py`: 9 pruebas fallaron hasta inyectar SQLite.
+  - **CA-9 usaba un puerto cerrado**, que nunca ejercita el *timeout*; se agregó un servidor que acepta y no responde.
+  - Persona A **confirmó CA-11 y CA-13 de `be-001`**, y la spec quedó Verificada.
+- **Decisiones propias de la IA, a validar:**
+  - `Field(repr=False)` en las tres URLs, en lugar de `SecretStr`.
+  - Plantilla SQLite migrada una vez y copiada por prueba; PostgreSQL migrado una vez y vaciado por prueba.
+  - El logging de `alembic.ini` solo desde la CLI.
+  - `connect_timeout=10` en las migraciones.
+  - CA-9 inyecta motores psycopg a propósito, sobre `SelectorEventLoop`.
+- **Lecciones:**
+  - Una prueba de *drift* "en verde" no garantiza que la migración proteja nada: hay que probar el comportamiento sobre el esquema real y comprobarlo con una mutación.
+  - La revisión encontró un error que la IA se había causado a sí misma (su guarda del loop contra sus propias pruebas). Una guarda nueva hay que probarla también contra las pruebas que ya existen.
+  - En Windows, un puerto cerrado en *localhost* tarda unos 2 s en fallar: las mediciones de tiempo dependen del sistema operativo.
+  - La verificación manual con Docker encontró lo que las pruebas con SQLite no podían: en Windows, `localhost` intenta primero IPv6 y Docker solo publica en IPv4, así que cada conexión esperaba hasta el *timeout*. Se cambiaron las URLs locales a `127.0.0.1`.
 - **Revisión:** [✓] revisado por Persona A antes del PR
 
 ---

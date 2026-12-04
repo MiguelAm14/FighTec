@@ -1,14 +1,21 @@
-"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06).
+"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06, DB-01, DB-04, DB-11).
 
-Se arranca en modo fábrica, para que importar este módulo no lea la configuración:
-    uvicorn app.main:create_app --factory --reload
+Se arranca en modo fábrica, para que importar este módulo no lea la configuración.
+En Windows, psycopg necesita SelectorEventLoop (DB-04):
+    uvicorn app.main:create_app --factory --reload --loop asyncio:SelectorEventLoop
 """
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.config import API_VERSION, get_settings
 from app.core.logging import configure_logging
+from app.db.engine import create_engine_from_url, create_session_factory, ensure_compatible_event_loop
+from app.db.health import make_postgres_check
 from app.routers import health
 from app.services.health_service import HealthService
 
@@ -36,10 +43,29 @@ OPENAPI_TAGS = [
 ]
 
 
-def create_app(health_service: HealthService | None = None) -> FastAPI:
-    """Construye la app. `health_service` permite inyectar checks en las pruebas."""
+def create_app(
+    *, engine: AsyncEngine | None = None, health_service: HealthService | None = None
+) -> FastAPI:
+    """Construye la app.
+
+    - `engine`: motor inyectado (pruebas). Si no se pasa, se crea desde DATABASE_URL, sin
+      conectarse; la app lo cierra al apagarse. Un motor inyectado lo cierra quien lo inyectó.
+    - `health_service`: si se inyecta, no se registran checks por defecto (DB-11).
+    """
     settings = get_settings()
     configure_logging(settings.log_level)
+
+    owns_engine = engine is None
+    db_engine = engine if engine is not None else create_engine_from_url(settings.database_url)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            ensure_compatible_event_loop(db_engine)  # DB-04: falla al arrancar, no en /health
+            yield
+        finally:
+            if owns_engine:
+                await db_engine.dispose()
 
     app = FastAPI(
         title="FighTec API",
@@ -47,10 +73,18 @@ def create_app(health_service: HealthService | None = None) -> FastAPI:
         description=DESCRIPTION,
         openapi_tags=OPENAPI_TAGS,
         swagger_ui_parameters={"persistAuthorization": True},
+        lifespan=lifespan,
     )
 
-    # Sin checks en be-001; be-002/005/006 registran postgres, mongo y rabbitmq.
-    app.state.health_service = health_service or HealthService()
+    # be-003 define cómo obtienen los routers una sesión a partir de session_factory.
+    app.state.engine = db_engine
+    app.state.session_factory = create_session_factory(db_engine)
+
+    if health_service is None:
+        health_service = HealthService()
+        health_service.register("postgres", make_postgres_check(db_engine))  # crítico
+        # be-005 y be-006 registran mongo y rabbitmq.
+    app.state.health_service = health_service
     app.include_router(health.router)
 
     @app.get("/", include_in_schema=False)

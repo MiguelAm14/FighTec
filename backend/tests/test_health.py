@@ -3,12 +3,13 @@
 import asyncio
 import logging
 import time
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import create_app
 from app.services.health_service import DEFAULT_TIMEOUT_SECONDS, HealthReport, HealthService
+from db_support import sqlite_app_client
 
 SECRET_DETAIL = "postgresql://user:pw-secreto@db.example.com/fightec"
 
@@ -48,8 +49,10 @@ def run_checks(service: HealthService) -> tuple[HealthReport, float]:
 
 # --- CA-7 ------------------------------------------------------------------------------
 
-def test_health_without_checks(client: TestClient) -> None:
-    response = client.get("/health")
+def test_health_without_checks(tmp_path: Path) -> None:
+    # Desde be-002 la app registra "postgres" por defecto; un HealthService vacío no tiene checks.
+    with sqlite_app_client(tmp_path, health_service=HealthService()) as client:
+        response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "version": "1.0.0", "checks": {}}
 
@@ -92,8 +95,10 @@ def test_health_status_rules(checks: dict, expected: str) -> None:
     ],
     ids=["ok-200", "degraded-200", "error-503"],
 )
-def test_health_endpoint_maps_status_to_http(checks: dict, http_status: int, status: str) -> None:
-    with TestClient(create_app(health_service=HealthService(checks, timeout=0.5))) as test_client:
+def test_health_endpoint_maps_status_to_http(
+    tmp_path: Path, checks: dict, http_status: int, status: str
+) -> None:
+    with sqlite_app_client(tmp_path, health_service=HealthService(checks, timeout=0.5)) as test_client:
         response = test_client.get("/health")
     assert response.status_code == http_status
     body = response.json()

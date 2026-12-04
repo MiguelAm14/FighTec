@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Implementada (v0.3) · pendiente: CA-11 y CA-13 (verificación manual) |
+| **Estado** | Verificada (v0.3) |
 | **Etiqueta** | `SETUP` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona B o C (PR) |
@@ -275,9 +275,9 @@ Se revisará en `be-007` (opción: `uv pip compile --universal`).
 |---|---|---|
 | CA-1 a CA-10 | ✅ | `pytest`: **64 pruebas en verde** (0.6 s) con advertencias como errores. Las pruebas de tiempo se repitieron 10 veces sin fallos. |
 | CA-2 (`git grep`) | ✅ | En `backend/` solo aparecen las credenciales locales `fightec`/`fightec` (documentadas como solo-local) y marcadores `<usuario>:<contraseña>`. |
-| CA-11 | ⏳ pendiente | Docker Desktop no estaba corriendo. `docker compose config` valida el archivo. Los comandos de verificación están en `backend/README.md` §4. |
+| CA-11 | ✅ (2026-12-03) | Ejecutado por Persona A: `docker compose up -d` y todos los comandos de verificación de `backend/README.md` §4 pasaron. Después detuvo los contenedores. |
 | CA-12 | ✅ | Entorno virtual nuevo (`backend/.venv`, Python 3.14.4) e instalación de `requirements-dev.txt` sin errores (Starlette 1.10.0; `httpx` no queda instalado). La suite no hace llamadas de red por diseño (TestClient en proceso), pero **no** se ejecutó con la red deshabilitada. |
-| CA-13 | ⏳ pendiente | Debe seguirlo desde cero otra persona del equipo. Prueba parcial con un servidor real (`uvicorn --factory`): `/health` → `200 {"status":"ok","version":"1.0.0","checks":{}}`; `/` → `307` a `/docs`; `/docs` → `200`; OpenAPI con los 5 tags. |
+| CA-13 | ✅ (2026-12-03) | Confirmado por Persona A: el resto del equipo conoce y siguió el README del backend. Prueba previa con un servidor real (`uvicorn --factory`): `/health` → `200 {"status":"ok","version":"1.0.0","checks":{}}`; `/` → `307` a `/docs`; `/docs` → `200`; OpenAPI con los 5 tags. |
 | `SETUP-03` en un arranque real | ✅ | Con `ENVIRONMENT=production` y solo `DATABASE_URL` (con contraseña), `create_app()` falla con `MissingSettingsError: … MONGODB_URI, RABBITMQ_URL`, sin el valor secreto. |
 
 ## 10. Historial de revisiones
@@ -287,3 +287,4 @@ Se revisará en `be-007` (opción: `uv pip compile --universal`).
 | v0.1 | 2026-12-01 | Persona A (con Claude Code) | Borrador inicial. |
 | v0.2 | 2026-12-02 | Persona A (revisión) + Claude Code | Cambios bloqueantes: checks no bloqueantes que no suprimen la cancelación (`SETUP-10`); `JWT_SECRET` opcional; pruebas aisladas de `.env` y del entorno, con `pythonpath` y `test_config.py`; `httpx` → `httpx2`. Recomendaciones incorporadas: `503` documentado en `/health`; enlace absoluto al contrato; puertos en `127.0.0.1` e imagen `4-management`; Authorize en `be-003`; arranque fallido en producción sin URLs; precedencia `error` > `degraded`; logging seguro de checks fallidos; efecto definido de `LOG_LEVEL` y `ENVIRONMENT`; matriz completa de imports; *timeout* inyectable con cota medible; `cache_clear()` para lecturas directas; healthchecks y verificación de credenciales; `pip install` con red y `pytest` sin red; decisión explícita sobre dependencias transitivas; nota de Python para `be-007`. |
 | v0.3 | 2026-12-03 | MiguelAm14 (con Claude Code) | `SETUP-05`: el enlace absoluto al contrato apunta al repositorio nuevo (`MiguelAm14/FighTec`), porque el original quedará archivado. |
+| v0.3 | 2026-12-03 | Persona A | Sin cambios de contenido. Estado → **Verificada**: CA-11 y CA-13 confirmados. |

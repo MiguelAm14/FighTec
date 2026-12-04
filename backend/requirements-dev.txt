@@ -3,3 +3,6 @@
 pytest==9.2.0
 # El TestClient de Starlette 1.10 usa httpx2; con httpx emite StarletteDeprecationWarning.
 httpx2==2.17.0
+# be-002 (DB-12): SQLite async para las pruebas y el plugin de AnyIO para las pruebas async.
+aiosqlite==0.22.1
+anyio==4.16.0
