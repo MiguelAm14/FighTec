@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 
-from app.routers.dependencies import UNAUTHORIZED_RESPONSE, CurrentUserDep, SessionDep
+from app.routers.dependencies import UNAUTHORIZED_RESPONSE, CurrentUserDep, FightDetailsDep, SessionDep
 from app.routers.errors import DB_UNAVAILABLE_RESPONSE
 from app.schemas.fight import INT32_MAX, FightAccepted, FightCreate, FightResponse
 from app.services.fight_service import FightService
@@ -22,13 +22,15 @@ RESPONSES = {**UNAUTHORIZED_RESPONSE, **DB_UNAVAILABLE_RESPONSE}
     description=(
         "Guarda la pelea **del usuario autenticado**: el usuario sale del token, nunca del cuerpo.\n\n"
         "`status` es `processed` (guardada) o `queued` (en la cola, a partir de be-006). "
-        "La app trata ambos como éxito. Los contadores (`punches`, `kicks`, `specials`, `blocks`) "
-        "se validan; se guardan en MongoDB a partir de be-005."
+        "La app trata ambos como éxito. El resumen se guarda en PostgreSQL (historial y ranking) y "
+        "el detalle con los contadores, en MongoDB (estadísticas)."
     ),
     responses=RESPONSES,
 )
-async def submit_fight(body: FightCreate, user: CurrentUserDep, session: SessionDep) -> FightAccepted:
-    return await FightService(session).submit(user.id, body)
+async def submit_fight(
+    body: FightCreate, user: CurrentUserDep, session: SessionDep, details: FightDetailsDep
+) -> FightAccepted:
+    return await FightService(session, details).submit(user.id, body)
 
 
 @router.get(
@@ -41,7 +43,8 @@ async def submit_fight(body: FightCreate, user: CurrentUserDep, session: Session
 async def read_my_fights(
     user: CurrentUserDep,
     session: SessionDep,
+    details: FightDetailsDep,
     limit: Annotated[int, Query(ge=1, le=100, description="Cuántas peleas devolver.")] = 20,
     offset: Annotated[int, Query(ge=0, le=INT32_MAX, description="Cuántas peleas saltar.")] = 0,
 ) -> list[FightResponse]:
-    return await FightService(session).history(user.id, limit=limit, offset=offset)
+    return await FightService(session, details).history(user.id, limit=limit, offset=offset)

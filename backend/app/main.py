@@ -1,4 +1,4 @@
-"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06, DB-01, DB-04, DB-11, AUTH-01, FIGHT-03).
+"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06, DB-01, DB-04, DB-11, AUTH-01, FIGHT-03, NOSQL-01, NOSQL-06).
 
 Se arranca en modo fábrica, para que importar este módulo no lea la configuración.
 En Windows, psycopg necesita SelectorEventLoop (DB-04):
@@ -17,8 +17,11 @@ from app.core.config import API_VERSION, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import create_engine_from_url, create_session_factory, ensure_compatible_event_loop
 from app.db.health import make_postgres_check
+from app.db.mongo import create_mongo_client, make_mongo_check
+from app.repositories.fight_details_repository import MongoFightDetailsRepository
 from app.routers import auth, fights, health, ranking, users
 from app.routers.errors import register_error_handlers
+from app.services.fight_service import FightDetailsStore
 from app.services.google_auth import GoogleVerifier, verify_google_id_token
 from app.services.health_service import HealthService
 
@@ -54,6 +57,7 @@ def create_app(
     engine: AsyncEngine | None = None,
     health_service: HealthService | None = None,
     google_verifier: GoogleVerifier | None = None,
+    fight_details: FightDetailsStore | None = None,
 ) -> FastAPI:
     """Construye la app.
 
@@ -61,6 +65,9 @@ def create_app(
       conectarse; la app lo cierra al apagarse. Un motor inyectado lo cierra quien lo inyectó.
     - `health_service`: si se inyecta, no se registran checks por defecto (DB-11).
     - `google_verifier`: verificador del idToken (las pruebas inyectan uno falso, AUTH-01).
+    - `fight_details`: almacén del detalle de las peleas (las pruebas inyectan uno en memoria).
+      Si no se pasa, se crea el cliente de MongoDB, sin conectarse, y se registra el check
+      `mongo`; la app cierra ese cliente al apagarse (NOSQL-01, NOSQL-06).
     """
     settings = get_settings()
     configure_logging(settings.log_level)
@@ -70,6 +77,11 @@ def create_app(
     owns_engine = engine is None
     db_engine = engine if engine is not None else create_engine_from_url(settings.database_url)
 
+    mongo_client = None
+    if fight_details is None:
+        mongo_client = create_mongo_client(settings.mongodb_uri)
+        fight_details = MongoFightDetailsRepository(mongo_client[settings.mongodb_db])
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         try:
@@ -78,6 +90,8 @@ def create_app(
         finally:
             if owns_engine:
                 await db_engine.dispose()
+            if mongo_client is not None:
+                await mongo_client.close()
 
     app = FastAPI(
         title="FighTec API",
@@ -95,9 +109,12 @@ def create_app(
     if health_service is None:
         health_service = HealthService()
         health_service.register("postgres", make_postgres_check(db_engine))  # crítico
-        # be-005 y be-006 registran mongo y rabbitmq.
+        if mongo_client is not None:
+            health_service.register("mongo", make_mongo_check(mongo_client))  # no crítico
+        # be-006 registra rabbitmq.
     app.state.health_service = health_service
     app.state.google_verifier = google_verifier or verify_google_id_token
+    app.state.fight_details = fight_details
 
     app.include_router(auth.router)
     app.include_router(users.router)

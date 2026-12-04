@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.routers.dependencies import SessionDep
+from app.routers.dependencies import FightDetailsDep, SessionDep
 from app.routers.errors import DB_UNAVAILABLE_RESPONSE
 from app.schemas.fight import RankingEntry
 from app.services.fight_service import FightService
@@ -24,6 +24,7 @@ router = APIRouter(prefix="/ranking", tags=["ranking"])
 )
 async def read_ranking(
     session: SessionDep,
+    details: FightDetailsDep,
     limit: Annotated[int, Query(ge=1, le=100, description="Cuántos jugadores devolver.")] = 20,
 ) -> list[RankingEntry]:
-    return await FightService(session).ranking(limit)
+    return await FightService(session, details).ranking(limit)
