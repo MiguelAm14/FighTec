@@ -307,7 +307,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Resultado:**
   - 3 commits: spec; funcionalidad con pruebas; este registro, el estado de la spec y el README.
   - Cliente `AsyncMongoClient`, repositorio con índices y pipeline (`$match` + `$facet`), `FightDetailsStore` inyectable, `GET /users/me/stats` y el check `mongo`.
-  - 222 pruebas en verde sin servicios y 247 con PostgreSQL y MongoDB locales.
+  - 219 pruebas en verde sin servicios y 247 con PostgreSQL y MongoDB locales.
 - **Correcciones humanas:** Persona A aprobó la spec sin cambios.
 - **Correcciones de la IA sobre su propio trabajo:**
   - La spec preveía 2 pruebas existentes modificadas; fueron 5. Las otras tres creaban la app sin inyectar el almacén, y una consultaba `/health` contra un MongoDB apagado.

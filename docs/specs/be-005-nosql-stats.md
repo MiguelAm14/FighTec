@@ -108,7 +108,7 @@ backend/requirements.txt                     # mod: pymongo==4.20.2
 
 | Criterio | Resultado | Evidencia |
 |---|---|---|
-| CA-1 a CA-6 | ✅ | `pytest` sin servicios: **222 en verde** y 25 *skipped* (variantes PostgreSQL y MongoDB). |
+| CA-1 a CA-6 | ✅ | `pytest` sin servicios: **219 en verde** y 28 *skipped* (variantes PostgreSQL y MongoDB). |
 | MongoDB y PostgreSQL locales | ✅ | Con `TEST_DATABASE_URL` y `TEST_MONGODB_URI` (Docker): **247 en verde**, 0 *skipped*. El almacén en memoria y MongoDB dan el mismo resultado. |
 | Smoke test con uvicorn | ✅ | MongoDB real (base temporal) y SQLite migrada: `/health` → `mongo: "ok"`; `POST /fights` → `202`; `GET /users/me/stats` → los contadores enviados. Con MongoDB detenido: `/health` → `200` `degraded`; `POST /fights` → `202` y la pelea en el historial; estadísticas → `503`. El log solo nombra tipos de error. |
 
