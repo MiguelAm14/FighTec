@@ -1,7 +1,8 @@
 """Entorno de Alembic (DB-08).
 
-- La URL sale de `config.attributes["database_url"]` (pruebas) o de DATABASE_URL (Settings),
-  nunca de alembic.ini. Se pasa directo al motor: `config.set_main_option` interpreta el `%`
+- La URL sale de `config.attributes["database_url"]` (pruebas) o de
+  `Settings.alembic_database_url`: MIGRATIONS_DATABASE_URL si está definida (la conexión directa
+  de Neon, DEPLOY-07) y si no DATABASE_URL. Nunca de alembic.ini. Se pasa directo al motor: `config.set_main_option` interpreta el `%`
   de las contraseñas codificadas y su error mostraría la URL.
 - Motor síncrono: no depende del event loop (psycopg síncrono funciona también en Windows).
 - El logging de alembic.ini solo se aplica desde la CLI, sin desactivar los loggers existentes.
@@ -27,7 +28,7 @@ target_metadata = Base.metadata
 
 
 def _database_url() -> URL:
-    return to_sync_url(config.attributes.get("database_url") or get_settings().database_url)
+    return to_sync_url(config.attributes.get("database_url") or get_settings().alembic_database_url)
 
 
 def run_migrations_offline() -> None:

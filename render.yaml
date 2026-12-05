@@ -1,0 +1,38 @@
+# Blueprint de Render para la API de FighTec (be-007, DEPLOY-01 a DEPLOY-03).
+# Los secretos nunca van aquí: "sync: false" hace que Render los pida al crear el servicio,
+# y "generateValue" le pide a Render que genere el valor. Guía: backend/README.md, "Despliegue".
+services:
+  - type: web
+    name: fightec-api
+    runtime: python
+    plan: free
+    region: ohio # la de Neon (us-east-2); región fija una vez creado el servicio
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Migra con la conexión directa de Neon y, si termina bien, arranca la API.
+    startCommand: alembic upgrade head && uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT --loop asyncio --proxy-headers --forwarded-allow-ips "*"
+    # Liveness: no consulta dependencias (DEPLOY-05). GET /health sí las revisa.
+    healthCheckPath: /health/live
+    # Despliega el trabajo "deploy" de .github/workflows/ci.yml, solo si pasan las pruebas.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.14.4
+      - key: MONGODB_DB
+        value: fightec
+      - key: LOG_LEVEL
+        value: INFO
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL # cadena del pooler de Neon (host con "-pooler")
+        sync: false
+      - key: MIGRATIONS_DATABASE_URL # cadena directa de Neon (host sin "-pooler")
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: RABBITMQ_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false

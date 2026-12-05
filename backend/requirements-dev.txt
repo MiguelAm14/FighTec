@@ -6,3 +6,6 @@ httpx2==2.17.0
 # be-002 (DB-12): SQLite async para las pruebas y el plugin de AnyIO para las pruebas async.
 aiosqlite==0.22.1
 anyio==4.16.0
+# be-007 (DEPLOY-01, DEPLOY-04): la prueba lee render.yaml y ci.yml. También llega con
+# uvicorn[standard], pero la prueba la importa directamente.
+PyYAML==6.0.4

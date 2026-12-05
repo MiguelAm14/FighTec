@@ -1,4 +1,4 @@
-"""Configuración centralizada (SETUP-02 a SETUP-04, DB-02, DB-03, DB-15, AUTH-07).
+"""Configuración centralizada (SETUP-02 a SETUP-04, DB-02, DB-03, DB-15, AUTH-07, DEPLOY-07).
 
 Prioridad: variables de entorno > backend/.env > defaults de desarrollo.
 Los defaults apuntan a los servicios de docker-compose.yml y solo valen en desarrollo:
@@ -83,6 +83,8 @@ class Settings(BaseSettings):
     database_url: str = Field(
         default="postgresql+psycopg://fightec:fightec@127.0.0.1:5432/fightec", repr=False
     )
+    # DEPLOY-07: opcional, solo para Alembic (conexión directa de Neon). La app nunca la usa.
+    migrations_database_url: str | None = Field(default=None, repr=False)
     mongodb_uri: str = Field(
         default="mongodb://fightec:fightec@127.0.0.1:27017/?authSource=admin", repr=False
     )
@@ -104,10 +106,10 @@ class Settings(BaseSettings):
     def _normalize_log_level(cls, value: Any) -> Any:
         return value.strip().upper() if isinstance(value, str) else value
 
-    @field_validator("database_url", mode="after")
+    @field_validator("database_url", "migrations_database_url", mode="after")
     @classmethod
-    def _normalize_database_url(cls, value: str) -> str:
-        return normalize_database_url(value)
+    def _normalize_database_url(cls, value: str | None) -> str | None:
+        return normalize_database_url(value) if value is not None else None
 
     @field_validator("jwt_secret", mode="after")
     @classmethod
@@ -118,6 +120,11 @@ class Settings(BaseSettings):
                 f"JWT_SECRET debe tener al menos {JWT_SECRET_MIN_LENGTH} caracteres"
             )
         return value
+
+    @property
+    def alembic_database_url(self) -> str:
+        """URL de las migraciones: MIGRATIONS_DATABASE_URL si está definida; si no, DATABASE_URL (DEPLOY-07)."""
+        return self.migrations_database_url or self.database_url
 
     @property
     def uses_dev_jwt_secret(self) -> bool:

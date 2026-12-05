@@ -1,4 +1,4 @@
-"""Esquema de GET /health (contrato §5.7, SETUP-07, SETUP-08)."""
+"""Esquemas de GET /health y GET /health/live (contrato §5.7, SETUP-07, SETUP-08, DEPLOY-05)."""
 
 from typing import Literal
 
@@ -40,3 +40,9 @@ class HealthResponse(BaseModel):
         description="Resultado por dependencia: `ok` o `error`. Vacío si aún no hay dependencias registradas.",
         examples=[{"postgres": "ok", "mongo": "ok", "rabbitmq": "ok"}],
     )
+
+
+class LiveResponse(BaseModel):
+    """El proceso responde. No consulta ninguna dependencia (DEPLOY-05)."""
+
+    status: Literal["ok"] = Field(description="Siempre `ok` si el proceso responde.")
