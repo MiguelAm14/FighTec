@@ -6,6 +6,7 @@ esquema de la migración se prueba lo que recibe producción.
 """
 
 import asyncio
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -21,11 +22,14 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.db.engine import create_engine_from_url, to_sync_url
 from app.main import create_app
 from app.models import Base
+from app.repositories.fight_details_repository import EMPTY_STATS, FightDetailsUnavailableError, StatsRow
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 ALEMBIC_INI = BACKEND_DIR / "alembic.ini"
 
 TEST_DATABASE_URL_VAR = "TEST_DATABASE_URL"
+TEST_MONGODB_URI_VAR = "TEST_MONGODB_URI"
+TEST_MONGODB_DB = "fightec_test"
 TEST_DATABASE_SUFFIX = "_test"
 
 # Parámetros de las fixtures de BD: la variante postgres lleva el marcador `postgres`.
@@ -82,6 +86,47 @@ def truncate_postgres(url: str) -> None:
         engine.dispose()
 
 
+# --- Almacén de detalles en memoria (be-005) ----------------------------------------------------
+
+class InMemoryFightDetails:
+    """Sustituto de MongoDB en las pruebas: mismo comportamiento que MongoFightDetailsRepository.
+
+    Con `fail = True`, simula que MongoDB no responde. `test_stats.py` comprueba que da los
+    mismos resultados que el repositorio real cuando hay TEST_MONGODB_URI.
+    """
+
+    def __init__(self) -> None:
+        self.documents: list[dict[str, Any]] = []
+        self.fail = False
+
+    def _check(self) -> None:
+        if self.fail:
+            raise FightDetailsUnavailableError("ServerSelectionTimeoutError")
+
+    async def insert(self, document: dict[str, Any]) -> None:
+        self._check()
+        if all(stored["fightId"] != document["fightId"] for stored in self.documents):
+            self.documents.append(dict(document))
+
+    async def user_stats(self, user_id: int) -> StatsRow:
+        self._check()
+        docs = [doc for doc in self.documents if doc["userId"] == user_id]
+        if not docs:
+            return EMPTY_STATS
+        uses = Counter(doc["playerCharId"] for doc in docs)
+        favorite = min(uses, key=lambda char_id: (-uses[char_id], char_id))
+        return StatsRow(
+            total_fights=len(docs),
+            wins=sum(1 for doc in docs if doc["playerWon"]),
+            punches=sum(doc["punches"] for doc in docs),
+            kicks=sum(doc["kicks"] for doc in docs),
+            specials=sum(doc["specials"] for doc in docs),
+            blocks=sum(doc["blocks"] for doc in docs),
+            duration_sec=sum(doc["durationSec"] for doc in docs),
+            favorite_character_id=favorite,
+        )
+
+
 # --- App en pruebas (DB-12) -----------------------------------------------------------------------
 
 @contextmanager
@@ -91,10 +136,13 @@ def app_client(
     """TestClient sobre `create_app(engine=engine, ...)`, que cierra el motor al terminar.
 
     El motor se cierra dentro del loop del TestClient, donde se abrieron sus conexiones.
+    Por defecto inyecta un `InMemoryFightDetails` en lugar de MongoDB (be-005).
     En Windows, el TestClient usa ProactorEventLoop: para un motor psycopg hay que pedir
     `selector_loop=True` (DB-04).
     """
     backend_options = {"loop_factory": asyncio.SelectorEventLoop} if selector_loop else {}
+    # be-005: ninguna prueba se conecta a MongoDB salvo que pase fight_details=None a propósito.
+    create_app_kwargs.setdefault("fight_details", InMemoryFightDetails())
     with TestClient(create_app(engine=engine, **create_app_kwargs), backend_options=backend_options) as client:
         try:
             yield client
