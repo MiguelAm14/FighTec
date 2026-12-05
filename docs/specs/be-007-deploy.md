@@ -5,105 +5,146 @@
 | **Estado** | Borrador |
 | **Etiqueta** | `DEPLOY` |
 | **Responsable** | Persona A |
-| **Revisor** | Persona A (aprobación de la spec) · Persona C (PR: el flujo de GitHub Actions es su área) · Persona B (PR) |
+| **Revisor** | Persona A (aprobación de la spec) · Persona C (PR: `ci.yml` es su área) · Persona B (PR) |
 | **Rama** | `chore/backend-deploy` (sale de `main`) |
 | **Rúbrica** | API Cloud & Swagger (15): API y Swagger públicos · BD Cloud (10): Neon en producción · CI/CD (+3): despliegue automático al fusionar en `main` |
 | **Relacionado** | `API_CONTRACT.md` §5.7 · `be-002` (§4, "Pendientes para `be-007`") · `be-003` (`GOOGLE_CLIENT_ID`) · `be-005` (Atlas) · `be-006` (CloudAMQP) · `.github/workflows/ci.yml` (Persona C) |
 
 ## 1. Contexto
-La API, PostgreSQL (Neon), MongoDB (Atlas) y RabbitMQ (CloudAMQP) funcionan en local y las tres nubes ya están creadas. Falta publicar la API en Render, con Swagger accesible para la app, el profesor y la demo, y que cada fusión en `main` la despliegue sola si las pruebas pasan. Esta spec también resuelve los 5 pendientes que dejó `be-002`.
+La API, PostgreSQL (Neon), MongoDB (Atlas) y RabbitMQ (CloudAMQP) funcionan en local, las tres nubes ya están creadas y el Web Client ID de Google ya existe. Falta publicar la API en Render, con Swagger accesible para la app, el profesor y la demo, y que cada fusión en `main` la despliegue sola si las pruebas pasan. Esta spec también resuelve los 5 pendientes que dejó `be-002`.
 
 ## 2. Alcance
 **Incluye**
 - `render.yaml` (Blueprint) con el servicio, sus comandos y sus variables.
 - Un *health check* de *liveness* para Render.
-- Un flujo de GitHub Actions que, en cada *push* a `main` que toque el backend, corre las pruebas y despliega.
-- La sección de despliegue del README del backend, con el usuario de prueba de producción.
+- Una variable opcional para que las migraciones usen la conexión directa de Neon y la app la del pooler.
+- Un trabajo `deploy` en `ci.yml` que, en cada *push* a `main`, despliega si pasan las pruebas del backend.
+- La sección "Despliegue" del README del backend, con la guía para el dueño del repositorio y el usuario de prueba de producción.
+- Una nota en el contrato §5.7 sobre qué ruta consulta Render (v1.0.1, sin cambios para la app).
 
 **No incluye**
 - Desplegar desde otras ramas o *previews* por PR: solo `main`, por ahora.
-- La URL pública en el contrato y la colección de Postman: van en el lote de entrega del backend.
-- Crear el Web Client ID de Google: lo hace el equipo; esta spec solo lo recibe en `GOOGLE_CLIENT_ID`.
+- La URL pública en el contrato y la colección de Postman: van en el lote de entrega del backend (`docs/backend-handoff`).
+- El *keystore* compartido para el login de Google en el APK publicado (`PENDING` C-7, área de Persona C).
 
 ## 3. Requisitos
 
 | ID | Requisito |
 |---|---|
-| `DEPLOY-01` | `render.yaml` en la raíz define un servicio web `fightec-api`: plan gratuito, `rootDir: backend`, región igual a la de Neon, Atlas y CloudAMQP, instalación con `pip install -r requirements.txt`, *health check* en `/health/live` y **despliegue automático de Render desactivado** (lo dispara el flujo de `DEPLOY-04`). |
-| `DEPLOY-02` | **Arranque:** `alembic upgrade head` y, si termina bien, `uvicorn app.main:create_app --factory` en `0.0.0.0:$PORT`, con `--loop asyncio` y aceptando los *headers* del proxy de Render. Si la migración falla, el servicio no arranca. |
-| `DEPLOY-03` | **Variables:** `ENVIRONMENT=production`, `PYTHON_VERSION` completa (igual a `backend/.python-version` más el parche), `MONGODB_DB=fightec` y `LOG_LEVEL=INFO` fijas en `render.yaml`. `JWT_SECRET` la genera Render. `DATABASE_URL`, `MONGODB_URI`, `RABBITMQ_URL` y `GOOGLE_CLIENT_ID` se cargan a mano en Render (`sync: false`), nunca en el repositorio. |
-| `DEPLOY-04` | **Flujo `.github/workflows/deploy.yml`:** se ejecuta en cada *push* a `main` que cambie `backend/**`, `render.yaml` o el propio flujo. Un trabajo corre `pytest`. Si pasa, otro llama al *deploy hook* de Render guardado en el secreto `RENDER_DEPLOY_HOOK_URL`. Si el secreto falta, el trabajo falla con un mensaje claro. Nunca imprime el *hook*. Dos despliegues no corren a la vez, y uno en curso no se cancela. |
+| `DEPLOY-01` | `render.yaml` en la raíz define un servicio web `fightec-api`: `runtime: python`, `plan: free`, `region: ohio` (la de Neon), `rootDir: backend`, `buildCommand: pip install -r requirements.txt`, `healthCheckPath: /health/live` y **`autoDeployTrigger: "off"`**: Render no despliega solo, lo dispara el trabajo de `DEPLOY-04`. |
+| `DEPLOY-02` | **Arranque** (`startCommand`): `alembic upgrade head && uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT --loop asyncio --proxy-headers --forwarded-allow-ips "*"`. Si la migración falla, uvicorn no arranca y el despliegue falla. |
+| `DEPLOY-03` | **Variables en `render.yaml`.** Fijas: `ENVIRONMENT=production`, `PYTHON_VERSION=3.14.4` (la de `backend/.python-version` más el parche), `MONGODB_DB=fightec` y `LOG_LEVEL=INFO`. `JWT_SECRET` la genera Render (`generateValue: true`). `DATABASE_URL` (pooler de Neon), `MIGRATIONS_DATABASE_URL` (conexión directa de Neon), `MONGODB_URI`, `RABBITMQ_URL` y `GOOGLE_CLIENT_ID` se cargan a mano en Render (`sync: false`), nunca en el repositorio. |
+| `DEPLOY-04` | **Trabajo `deploy` en `.github/workflows/ci.yml`:** `needs: backend` y solo en *push* a `main` (`if: github.event_name == 'push' && github.ref == 'refs/heads/main'`); en los PR aparece como omitido. Lee el *deploy hook* del secreto `RENDER_DEPLOY_HOOK_URL` mediante `env`, nunca dentro del comando. Lo llama con `POST` y falla si Render no responde `2xx`. Si el secreto no existe, emite un aviso (`::warning::`) y termina sin desplegar (ver decisión 7). Nunca imprime el *hook*. Los trabajos `android` y `backend` no cambian. |
 | `DEPLOY-05` | `GET /health/live` responde `200` con `{"status": "ok"}` **sin consultar ninguna dependencia**. `GET /health` no cambia: sigue informando PostgreSQL, MongoDB y RabbitMQ (contrato §5.7). |
-| `DEPLOY-06` | **README del backend, sección "Despliegue":** crear el servicio desde el Blueprint, cargar las variables, crear el *deploy hook* y su secreto en GitHub, crear un usuario de prueba en producción y "despertar" el servicio antes de la demo. |
+| `DEPLOY-06` | **README del backend, sección "Despliegue":** <br>• **guía para el dueño del repositorio** (MiguelAm14): instalar la app de Render en GitHub solo sobre este repositorio y crear el secreto `RENDER_DEPLOY_HOOK_URL`; <br>• crear el servicio desde el Blueprint y cargar las variables; <br>• crear el *deploy hook* y pasarlo en privado al dueño del repositorio; <br>• el orden de esos pasos; <br>• crear un usuario de prueba en producción; <br>• "despertar" el servicio antes de la demo. <br>La sección §5 (Neon) cambia: ya no hay que alternar `DATABASE_URL` entre la cadena directa y la del pooler. |
+| `DEPLOY-07` | **`MIGRATIONS_DATABASE_URL`** (opcional): si está definida, Alembic migra con ella; si no, con `DATABASE_URL`, como hasta ahora. Se normaliza igual que `DATABASE_URL` (`DB-02`) y no aparece en `repr()` (`DB-15`). La app nunca la usa: su motor sigue saliendo de `DATABASE_URL`. No es obligatoria en producción. |
 
 ## 4. Diseño
 
 **Archivos**
 ```
-render.yaml                         # nuevo (raíz: Render busca el Blueprint ahí)
-.github/workflows/deploy.yml        # nuevo (ci.yml de Persona C no cambia)
-backend/app/routers/health.py       # mod: GET /health/live
-backend/requirements-dev.txt        # mod: PyYAML, para la prueba de render.yaml y deploy.yml
-backend/README.md                   # mod: sección "Despliegue"
-docs/API_CONTRACT.md                # mod: §5.7 dice qué ruta usa Render (v1.1, sin cambios para la app)
+render.yaml                          # nuevo (raíz: Render busca el Blueprint ahí)
+.github/workflows/ci.yml             # mod: trabajo deploy (área de Persona C)
+backend/app/routers/health.py        # mod: GET /health/live
+backend/app/schemas/health.py        # mod: esquema de /health/live
+backend/app/core/config.py           # mod: MIGRATIONS_DATABASE_URL y la propiedad alembic_database_url
+backend/migrations/env.py            # mod: usa alembic_database_url
+backend/.env.example                 # mod: MIGRATIONS_DATABASE_URL
+backend/requirements-dev.txt         # mod: PyYAML, para la prueba de render.yaml y ci.yml
+backend/tests/test_deploy_config.py  # nuevo
+backend/tests/test_health.py         # mod: prueba de /health/live
+backend/tests/test_config.py         # mod: pruebas de MIGRATIONS_DATABASE_URL
+backend/README.md                    # mod: sección "Despliegue" y §5
+docs/API_CONTRACT.md                 # mod: §5.7 e historial (v1.0.1)
 ```
 
-**Decisiones (resuelven los pendientes de `be-002`)**
-1. **`--loop asyncio`** (pendiente 1): no hace falta comprobar si psycopg funciona con uvloop. El loop estándar es el que prueban las pruebas, y el rendimiento extra no importa en este proyecto.
-2. **`/health/live` como *health check* de Render** (pendientes 2 y 3): Render lo consulta cada pocos segundos. Si fuera `/health`, el `SELECT 1` mantendría Neon despierto, y una BD caída haría que Render reiniciara la API sin arreglar nada. `/health` sigue siendo el que se abre antes de la demo. Es una ruta nueva y no rompe nada; el contrato solo cambia una frase de §5.7.
-3. **Una sola `DATABASE_URL`, la conexión directa de Neon** (pendiente 4), para la app y para las migraciones. Alembic necesita la conexión directa. La API usa a lo sumo 10 conexiones (`pool_size` 5 + `max_overflow` 5), muy por debajo del límite de Neon. Dos variables complicarían el arranque sin ganar nada con una sola instancia.
-4. **`PYTHON_VERSION=3.14.4`** (pendiente 5): la misma versión que se usa en local; `backend/.python-version` sigue en `3.14` para el CI.
-5. **Migrar en el arranque**, porque el plan gratuito de Render no tiene *pre-deploy command*. Con la BD al día, `alembic upgrade head` tarda menos de un segundo y no hace nada. Contra: si Neon no responde al arrancar, el servicio no inicia y Render reintenta. Es aceptable, porque sin BD la API tampoco podría guardar peleas.
-6. **Flujo propio en lugar de modificar `ci.yml`:** no toca el archivo de Persona C, y el despliegue depende solo de las pruebas del backend, no del *build* de Android. Repite `pytest` en los *push* a `main`, aproximadamente un minuto más.
-7. **Despliegue con *deploy hook*** y el automático de Render desactivado: así Render nunca despliega un commit cuyas pruebas fallaron. El *hook* es una URL secreta; quien la tenga puede disparar despliegues, por eso va en un secreto de GitHub.
-8. **`JWT_SECRET` generado por Render** (`generateValue`, 256 bits): nadie tiene que inventarlo. Para crear el usuario de prueba de producción, se copia desde el panel de Render (`DEPLOY-06`).
+**Decisiones (las 1, 2, 3, 4 y 5 resuelven los pendientes de `be-002`)**
+1. **`--loop asyncio`** (pendiente 1): no hace falta comprobar si psycopg funciona con uvloop. El loop estándar es el que usan las pruebas, y el rendimiento extra no importa en este proyecto.
+2. **`/health/live` como *health check* de Render** (pendientes 2 y 3). Render lo consulta cada pocos segundos. Con `/health`, el `SELECT 1` mantendría Neon despierto, y una BD caída haría que Render reiniciara la API sin arreglar nada. Una redirección a `/health` tendría el mismo problema. `/health` sigue siendo el que se abre antes de la demo. Es una ruta nueva y no rompe nada. En el contrato es la **v1.0.1**, porque la v1.1 ya está reservada para `clientFightId`.
+3. **Dos cadenas de Neon** (pendiente 4). La app usa la del **pooler** (`DATABASE_URL`). Es la que Neon recomienda para aplicaciones, y el motor ya es compatible: `prepare_threshold=None`, `DB-01`. Alembic usa la **directa** (`MIGRATIONS_DATABASE_URL`), porque el modo transacción del pooler no es apto para cambios de esquema.
+   - La variable es opcional, para que el desarrollo local y las pruebas sigan funcionando solo con `DATABASE_URL`.
+   - No entra en `PRODUCTION_REQUIRED`, porque la app no la necesita para arrancar. Que Render la declare lo comprueba `test_deploy_config.py`.
+   - La selección vive en `Settings.alembic_database_url`, que `env.py` usa después de `config.attributes["database_url"]` (las pruebas). Así se prueba sin ejecutar Alembic.
+4. **`PYTHON_VERSION=3.14.4`** (pendiente 5): la misma versión que se usa en local. `backend/.python-version` sigue en `3.14` para el CI.
+5. **Migrar en el arranque.** El plan gratuito de Render no tiene `preDeployCommand`; la documentación de Render lo reserva a servicios de pago.
+   - Con la BD al día, `alembic upgrade head` tarda menos de un segundo y no hace nada.
+   - Migrar en un flujo de GitHub exigiría guardar la cadena directa de Neon, con la contraseña de la BD, como secreto del repositorio. Así, las dos cadenas viven solo en Render.
+   - Contra: si Neon no responde al arrancar, el servicio no inicia y Render reintenta. Es aceptable, porque sin BD la API tampoco podría guardar peleas.
+6. **Trabajo en `ci.yml` y no un flujo aparte.** `ci.yml` ya corre `pytest` en cada *push* a `main`: el trabajo `deploy` reutiliza ese resultado, en lugar de repetir las pruebas en otro flujo. Consecuencias:
+   - **Edita el archivo de Persona C:** C lo aprueba en el PR.
+   - `ci.yml` no filtra rutas, así que una fusión solo de Android también redespliega. Es inofensivo: la misma versión vuelve a arrancar.
+   - El trabajo no depende de `android`: un fallo de Android no bloquea el despliegue del backend.
+   - `cancel-in-progress` puede cancelar una ejecución anterior a mitad del despliegue. La ejecución nueva despliega el commit más reciente, que es el que importa.
+7. **Sin secreto, aviso en vez de fallo.** La primera fusión de esta rama en `main` ya corre `deploy`, pero el *hook* todavía no puede existir: el servicio se crea desde el Blueprint de `main`, después de fusionar. Si `deploy` fallara, `main` quedaría en rojo por una cuestión de orden. Con el aviso, la ejecución queda en verde con una anotación visible. Una vez creado el secreto, cualquier error de Render sí hace fallar el trabajo.
+8. **Despliegue por *deploy hook*** con `autoDeployTrigger: "off"`. El campo `autoDeploy` está obsoleto según la documentación de Render. Así Render nunca despliega un commit cuyas pruebas fallaron. El *hook* es una URL secreta: quien la tenga puede disparar despliegues, por eso va en un secreto de GitHub.
+   - **Alternativa descartada:** `autoDeployTrigger: checksPass`. También despliega solo si pasan las pruebas, pero espera **todos** los checks del commit, incluido el *build* de Android, y el despliegue no se ve como un paso de GitHub Actions, que es lo que se muestra en la rúbrica de CI/CD.
+9. **Blueprint con la app de Render instalada en el repositorio.** La documentación de Render no confirma que se pueda crear un Blueprint desde la URL de un repositorio público sin conectar GitHub.
+   - Por eso el dueño del repositorio instala la app de Render en GitHub **solo sobre `FighTec`**.
+   - Persona A conecta su cuenta de Render con su cuenta de GitHub y crea el Blueprint desde `main`.
+   - **Plan B**, si el repositorio no aparece en Render: crear el servicio web a mano desde la URL pública, con los mismos valores de `render.yaml`. En ese caso se genera `JWT_SECRET` con `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+10. **`JWT_SECRET` generado por Render** (`generateValue`, 256 bits en base64): nadie tiene que inventarlo. Para crear el usuario de prueba de producción, se copia desde el panel de Render (`DEPLOY-06`). Render solo pide los valores `sync: false` al crear el servicio. Una variable nueva en el futuro se agrega a mano en el panel.
 
-**Prueba nueva:** `test_deploy_config.py` lee `render.yaml` y `deploy.yml` y comprueba lo que, si se rompe, solo se notaría al desplegar:
-- `render.yaml` declara todas las variables obligatorias en producción (`PRODUCTION_REQUIRED` de `config.py`) y ningún secreto con valor;
-- el *health check* apunta a una ruta que existe;
-- el arranque migra antes de iniciar uvicorn, con `--loop asyncio`;
-- `PYTHON_VERSION` coincide con `backend/.python-version`;
-- el flujo solo corre en `main` y despliega solo si `pytest` pasa.
+**Prueba nueva:** `test_deploy_config.py` lee `render.yaml` y `ci.yml` con PyYAML. Comprueba lo que, si se rompe, solo se notaría al desplegar:
+- `render.yaml` declara todas las variables de `PRODUCTION_REQUIRED` más `MIGRATIONS_DATABASE_URL`, y ninguna de ellas lleva valor en el archivo (solo `sync: false` o `generateValue`);
+- plan, región, `rootDir` y `autoDeployTrigger` son los de `DEPLOY-01`;
+- el *health check* apunta a una ruta que existe en la app;
+- el arranque migra antes de iniciar uvicorn, con `--loop asyncio` y `--proxy-headers`;
+- `PYTHON_VERSION` empieza con el contenido de `backend/.python-version`;
+- el trabajo `deploy` depende de `backend`, solo corre en *push* a `main`, y toma el *hook* del secreto mediante `env`.
+
+PyYAML lee la clave `on:` de un flujo como el booleano `True` (YAML 1.1), y la prueba lo tiene en cuenta.
 
 **Pruebas existentes que cambian:** ninguna.
 
 ## 5. Criterios de aceptación
 - **CA-1** (`DEPLOY-05`): **Dado** la app con PostgreSQL, MongoDB y RabbitMQ caídos, **cuando** se pide `GET /health/live`, **entonces** `200` con `{"status": "ok"}`, mientras `GET /health` responde `503`.
 - **CA-2** (`DEPLOY-01` a `DEPLOY-03`): **Dado** `render.yaml`, **entonces** cumple lo que comprueba `test_deploy_config.py`.
-- **CA-3** (`DEPLOY-04`): **Dado** `deploy.yml`, **entonces** se dispara solo con *push* a `main` y las rutas del backend, el despliegue depende de `pytest`, y el *hook* sale del secreto. *(Comprobación manual: un push a `main` muestra los dos trabajos en verde en Actions y un despliegue nuevo en Render.)*
-- **CA-4** (`DEPLOY-01` a `DEPLOY-03`): *(Manual, tras el primer despliegue.)* **Dado** el servicio en Render, **entonces** `https://<servicio>.onrender.com/docs` abre Swagger, `/health` responde `200` con los tres checks en `ok`, y el log muestra la migración y "RabbitMQ conectado".
+- **CA-3** (`DEPLOY-04`): **Dado** `ci.yml`, **entonces** `deploy` depende de `backend`, solo corre en *push* a `main`, y el *hook* sale del secreto. *(Comprobación manual: tras crear el secreto, una fusión en `main` muestra `deploy` en verde en Actions y un despliegue nuevo en Render.)*
+- **CA-4** (`DEPLOY-01` a `DEPLOY-03`, `DEPLOY-07`): *(Manual, tras el primer despliegue.)* **Dado** el servicio en Render, **entonces** `https://<servicio>.onrender.com/docs` abre Swagger, `/health` responde `200` con los tres checks en `ok`, y el log muestra la migración y "RabbitMQ conectado".
 - **CA-5** (`DEPLOY-06`): *(Manual.)* **Dado** un usuario de prueba creado contra producción, **cuando** se usa su token en Swagger, **entonces** `POST /fights` → `"queued"` y la pelea aparece en `GET /fights/me`, `GET /ranking` y `GET /users/me/stats`.
-- **CA-6** (`be-003` CA-7): *(Manual, cuando exista el Web Client ID.)* **Dado** un `idToken` real obtenido desde la app, **cuando** se llama a `POST /auth/google` en producción, **entonces** `200` y el usuario aparece en Neon.
+- **CA-6** (`be-003` CA-7): *(Manual.)* **Dado** un `idToken` real obtenido desde la app, **cuando** se llama a `POST /auth/google` en producción, **entonces** `200` y el usuario aparece en Neon. Con el APK que publica el CI, depende de C-7.
+- **CA-7** (`DEPLOY-07`): **Dado** `MIGRATIONS_DATABASE_URL` con `postgres://…`, **cuando** se cargan los settings, **entonces** `alembic_database_url` es esa URL normalizada a `postgresql+psycopg://…`, `DATABASE_URL` no cambia y ninguna de las dos aparece en `repr()`. **Dado** que no está definida, **entonces** `alembic_database_url` es `DATABASE_URL`.
 
 ## 6. Seguridad
 - Ningún secreto en el repositorio: `render.yaml` solo declara los nombres (`sync: false`) o pide a Render que genere el valor.
-- El *deploy hook* vive solo en el secreto de GitHub y en Render; el flujo nunca lo imprime.
-- El flujo tiene permisos de solo lectura sobre el repositorio.
-- Atlas permite conexiones desde `0.0.0.0/0` (Render gratis no tiene IP fija): la protección es la contraseña y TLS, ya documentado en la guía de Atlas.
+- Las dos cadenas de Neon, con la contraseña de la BD, viven solo en Render.
+- El *deploy hook* vive solo en el secreto de GitHub y en Render. El trabajo lo recibe por `env` y nunca lo imprime: `curl` corre en modo silencioso y descarta la respuesta. GitHub, además, enmascara los secretos en los logs.
+- `ci.yml` mantiene `permissions: contents: read`.
+- La app de Render en GitHub se instala solo sobre `FighTec` ("Only select repositories"), no sobre toda la cuenta.
+- Atlas permite conexiones desde `0.0.0.0/0`, porque Render gratis no tiene IP fija. La protección es la contraseña y TLS, como se acordó en la configuración de Atlas.
 
 ## 7. Plan de pruebas
 
 | Prueba | Criterio |
 |---|---|
 | `test_health_live_ignores_dependencies` | CA-1 |
-| `test_render_blueprint` / `test_deploy_workflow` (`test_deploy_config.py`) | CA-2, CA-3 |
-| Push a `main` y panel de Render | CA-3, CA-4 (manual) |
+| `test_render_blueprint` / `test_ci_deploy_job` (`test_deploy_config.py`) | CA-2, CA-3 |
+| `test_migrations_database_url_*` (`test_config.py`) | CA-7 |
+| Fusión en `main` y panel de Render | CA-3, CA-4 (manual) |
 | Usuario de prueba en producción | CA-5 (manual) |
 | Login real desde la app | CA-6 (manual) |
 
 ## 8. Tareas
-- [ ] `/health/live`, `render.yaml`, `deploy.yml` y su prueba (`DEPLOY-01` a `DEPLOY-05`)
+- [ ] `/health/live`, `MIGRATIONS_DATABASE_URL`, `render.yaml`, trabajo `deploy` y sus pruebas (`DEPLOY-01` a `DEPLOY-05`, `DEPLOY-07`)
 - [ ] README y contrato (`DEPLOY-06`)
-- [ ] Primer despliegue y CA-4, CA-5 (Persona A; necesita las acciones del equipo de §9)
 - [ ] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
+- [ ] Primer despliegue, CA-3, CA-4 y CA-5 (necesita las acciones de §9)
 
-**Commits previstos (3):** la spec, la funcionalidad con sus pruebas y la documentación, y el registro con los resultados del despliegue.
+**Commits previstos (5):** la spec v0.1, la v0.2, la funcionalidad con sus pruebas y la documentación, el registro (PROMPTS y estado), y los resultados del despliegue.
 
 ## 9. Notas de implementación
-**Acciones fuera del código** (no las puede hacer la IA):
-- **Persona A:** crear el servicio en Render desde el Blueprint y cargar las 4 variables manuales; crear el *deploy hook*.
-- **MiguelAm14 (dueño del repositorio):** autorizar la app de Render en GitHub sobre el repositorio (si es privado) y crear el secreto `RENDER_DEPLOY_HOOK_URL` (**Settings → Secrets and variables → Actions**).
-- **Equipo:** el Web Client ID de Google para `GOOGLE_CLIENT_ID`. Sin él, la app no arranca en producción (`AUTH-07`).
+**Acciones fuera del código** (no las puede hacer la IA), en este orden:
+1. **Persona C:** revisar y aprobar el cambio de `ci.yml` en el PR.
+2. **MiguelAm14 (dueño del repositorio):** instalar la app de Render en GitHub solo sobre `FighTec`. Puede hacerlo antes o después de fusionar, pero antes del paso 3. La guía está en el README, "Despliegue".
+3. **Persona A**, después de fusionar:
+   - crear el servicio desde el Blueprint de `main`;
+   - cargar las 5 variables manuales;
+   - comprobar CA-4 en el primer despliegue, que Render hace al crear el servicio;
+   - crear el *deploy hook* y pasarlo en privado a MiguelAm14.
+4. **MiguelAm14:** crear el secreto `RENDER_DEPLOY_HOOK_URL` (**Settings → Secrets and variables → Actions**).
+5. **Persona A:** comprobar CA-3 con la siguiente fusión en `main` (o volviendo a ejecutar el último CI de `main`) y CA-5.
+
+**Pendiente de otra área:** C-7 (*keystore* compartido) para que el login de Google funcione en el APK que publica el CI (CA-6).
 
 El resto se llena al terminar.
 
@@ -112,3 +153,4 @@ El resto se llena al terminar.
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | v0.1 | 2026-12-05 | Persona A (con Claude Code) | Borrador inicial. |
+| v0.2 | 2026-12-05 | Persona A (revisión con Claude Code) | Pooler para la app y conexión directa para las migraciones (`MIGRATIONS_DATABASE_URL`, `DEPLOY-07`, CA-7). Trabajo `deploy` en `ci.yml` en lugar de `deploy.yml` (`DEPLOY-04`); sin el secreto, aviso en lugar de fallo. Región `ohio`. `autoDeployTrigger` en lugar del obsoleto `autoDeploy`. La app de Render se instala en el repositorio para usar el Blueprint, con guía para el dueño y un plan B. Contrato v1.0.1 en lugar de v1.1. Orden de las acciones manuales. |
