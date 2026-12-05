@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Implementada (v0.2) |
 | **Etiqueta** | `DEPLOY` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona C (PR: `ci.yml` es su área) · Persona B (PR) |
@@ -125,9 +125,9 @@ PyYAML lee la clave `on:` de un flujo como el booleano `True` (YAML 1.1), y la p
 | Login real desde la app | CA-6 (manual) |
 
 ## 8. Tareas
-- [ ] `/health/live`, `MIGRATIONS_DATABASE_URL`, `render.yaml`, trabajo `deploy` y sus pruebas (`DEPLOY-01` a `DEPLOY-05`, `DEPLOY-07`)
-- [ ] README y contrato (`DEPLOY-06`)
-- [ ] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
+- [x] `/health/live`, `MIGRATIONS_DATABASE_URL`, `render.yaml`, trabajo `deploy` y sus pruebas (`DEPLOY-01` a `DEPLOY-05`, `DEPLOY-07`)
+- [x] README y contrato (`DEPLOY-06`)
+- [x] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
 - [ ] Primer despliegue, CA-3, CA-4 y CA-5 (necesita las acciones de §9)
 
 **Commits previstos (5):** la spec v0.1, la v0.2, la funcionalidad con sus pruebas y la documentación, el registro (PROMPTS y estado), y los resultados del despliegue.
@@ -146,7 +146,21 @@ PyYAML lee la clave `on:` de un flujo como el booleano `True` (YAML 1.1), y la p
 
 **Pendiente de otra área:** C-7 (*keystore* compartido) para que el login de Google funcione en el APK que publica el CI (CA-6).
 
-El resto se llena al terminar.
+**Hallazgos de la implementación**
+1. **`autoDeployTrigger` y no `autoDeploy`:** la documentación de Render marca `autoDeploy` como obsoleto. Confirma también que `preDeployCommand` es solo para servicios de pago (decisión 5).
+2. **Click expande comodines en Windows:** uvicorn usa Click, que en Windows expande el `*` de `--forwarded-allow-ips "*"` a nombres de archivo, aunque vaya entre comillas. En Render (Linux) bash pasa `"*"` tal cual, así que `render.yaml` no cambia. Para probar el arranque en Windows, se usa la variable `FORWARDED_ALLOW_IPS="*"` de uvicorn.
+3. **PyYAML ya llegaba con `uvicorn[standard]`.** Se fija igual en `requirements-dev.txt`, porque la prueba la importa directamente.
+4. **App de Render en GitHub:** la guía usa el enlace de instalación de la documentación de Render (`github.com/apps/render/installations/new`). La documentación no dice si un colaborador ve en su cuenta de Render un repositorio de otra cuenta personal. Si no lo ve, se aplica el plan B del README §8.2.
+5. **`MIGRATIONS_DATABASE_URL` no repite la regla de TLS de `DB-03`:** las cadenas de Neon ya traen `sslmode=require`, y la variable es opcional.
+
+### Verificación (2026-12-05)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| CA-1, CA-2, CA-3 (parte automática) y CA-7 | ✅ | `pytest` sin servicios: **247 en verde** y 32 *skipped*. Con `TEST_DATABASE_URL`, `TEST_MONGODB_URI` y `TEST_RABBITMQ_URL` (Docker): **279 en verde**, 0 *skipped*. |
+| Arranque de `DEPLOY-02` (local) | ✅ | Con PostgreSQL, MongoDB y RabbitMQ locales:<br>• `alembic upgrade head` con `MIGRATIONS_DATABASE_URL` (`postgres://…`, normalizada) aplicó `0001` a una base vacía;<br>• uvicorn arrancó con `--proxy-headers`;<br>• `/health/live` → `200 {"status":"ok"}`;<br>• `/health` → `200` con los tres checks en `ok`;<br>• el log muestra "RabbitMQ conectado".<br>En modo `--sql`, con `DATABASE_URL` de SQLite y `MIGRATIONS_DATABASE_URL` de PostgreSQL, Alembic genera SQL de PostgreSQL. |
+| CA-3 (manual), CA-4, CA-5 | ⏳ | Tras fusionar y crear el servicio (acciones de §9). |
+| CA-6 | ⏳ | Login real desde la app; con el APK del CI depende de C-7. |
 
 ## 10. Historial de revisiones
 

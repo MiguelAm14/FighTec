@@ -43,6 +43,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | A-009 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-005 e implementación del detalle en MongoDB y las estadísticas | `feature/backend-nosql` |
 | A-010 | 2026-12-04 | Claude Code (Claude Sonnet 5.5) | Revisión técnica de la spec be-006 v0.1 | `feature/backend-queue` |
 | A-011 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-006 e implementación de la cola de mensajes | `feature/backend-queue` |
+| A-012 | 2026-12-05 | Claude Code (Claude Opus 5.5) | Spec be-007 (v0.1 y v0.2) e implementación del despliegue en Render | `chore/backend-deploy` |
 
 ### A-001 · 2026-12-01 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** ninguna (sesión de planeación, en modo plan sin permisos de edición).
@@ -369,6 +370,43 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Leer el código de la librería confirmó un detalle que la documentación no aclaraba: con `fail_fast=False`, la conexión inicial bloquea.
   - Detener el broker con el servidor en marcha mostró de punta a punta el respaldo y la reconexión, que las pruebas cubren por separado.
 - **Revisión:** [✓] revisado por Persona A antes del PR
+
+### A-012 · 2026-12-05 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`be-007-deploy`](specs/be-007-deploy.md) / `chore/backend-deploy`.
+- **Objetivo:** publicar la API en Render con Swagger público, y desplegar solo en cada fusión a `main` cuyas pruebas pasen.
+- **Técnica de prompting:**
+  - La spec breve como prompt, con los 5 pendientes de `be-002` como entrada.
+  - Preguntas de aclaración con opciones y una recomendación antes de escribir la v0.2.
+  - Verificación de cada campo de `render.yaml` contra la documentación oficial de Render antes de usarlo.
+  - Prueba que lee `render.yaml` y `ci.yml` para detectar lo que solo fallaría al desplegar, y un *smoke test* del arranque contra los servicios locales.
+- **Prompt:**
+  1. (Resumen fiel) Redactar la spec `be-007` de despliegue en Render con despliegue continuo desde `main`.
+  2. (Literal) "v0.2 approved, go ahead and implement it please."
+- **Resultado:**
+  - 4 commits: spec v0.1; v0.2; funcionalidad con pruebas, README y contrato; este registro con el estado de la spec. Queda un commit para los resultados del primer despliegue.
+  - `render.yaml`, el trabajo `deploy` en `ci.yml`, `GET /health/live`, `MIGRATIONS_DATABASE_URL`, `test_deploy_config.py`, la sección "Despliegue" del README con la guía para el dueño del repositorio, y el contrato v1.0.1.
+  - 247 pruebas en verde sin servicios y 279 con PostgreSQL, MongoDB y RabbitMQ locales.
+- **Correcciones humanas** (revisión de la v0.1):
+  - Se preguntó si `/health/live` hacía falta o bastaba redirigir a `/health`. Se mantuvo la ruta nueva, porque la redirección seguiría consultando la BD.
+  - Usar el pooler de Neon en producción: la app usa el pooler y las migraciones la conexión directa (`MIGRATIONS_DATABASE_URL`).
+  - Migrar desde un flujo de GitHub: se descartó, porque obligaba a guardar la contraseña de la BD en un secreto del repositorio.
+  - `ci.yml` ya corría las pruebas: el despliegue pasó a ser un trabajo de `ci.yml` en lugar de un flujo aparte.
+  - La región `ohio`, junto a Neon.
+  - La nota del contrato como v1.0.1, dentro de esta rama.
+  - Mantener el *deploy hook* con la app de Render instalada en el repositorio, y una guía para el dueño.
+- **Correcciones de la IA:**
+  - La v0.1 usaba `autoDeploy: false`, obsoleto según la documentación de Render: pasó a `autoDeployTrigger: "off"`.
+  - La v0.1 hacía fallar el despliegue sin el secreto. Eso dejaría `main` en rojo en la primera fusión, porque el *hook* no puede existir antes que el servicio: pasó a un aviso.
+  - El contrato reservaba la v1.1 para `clientFightId`, y su regla de "un PR propio" chocaba con el plan: se consultó y se usó la v1.0.1.
+- **Decisiones propias de la IA, a validar:**
+  - La selección de la URL de migración vive en `Settings.alembic_database_url`, para probarla sin ejecutar Alembic.
+  - `MIGRATIONS_DATABASE_URL` no exige TLS en producción.
+  - `autoDeployTrigger: checksPass` quedó como alternativa descartada: espera también el *build* de Android, y el despliegue no se ve en GitHub Actions.
+- **Lecciones:**
+  - La documentación de Render cambió desde la v0.1 (`autoDeployTrigger`): conviene verificar cada campo de infraestructura en la fuente oficial antes de escribir la spec.
+  - El *smoke test* encontró que Click expande `*` en Windows, algo que ninguna prueba automática habría mostrado; en Render no afecta.
+  - Pensar el orden de las acciones manuales reveló el problema del secreto en la primera fusión antes de que ocurriera.
+- **Revisión:** [ ] revisado por Persona A antes del PR
 
 ---
 

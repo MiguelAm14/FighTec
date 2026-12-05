@@ -29,6 +29,6 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 | [`be-004-fights-ranking.md`](be-004-fights-ranking.md) | `FIGHT` | Persona A | Verificada | `feature/backend-fights` |
 | [`be-005-nosql-stats.md`](be-005-nosql-stats.md) | `NOSQL` | Persona A | Verficada | `feature/backend-nosql` |
 | [`be-006-queue.md`](be-006-queue.md) | `QUEUE` | Persona A | Implementada | `feature/backend-queue` |
-| [`be-007-deploy.md`](be-007-deploy.md) | `DEPLOY` | Persona A | Borrador | `chore/backend-deploy` |
+| [`be-007-deploy.md`](be-007-deploy.md) | `DEPLOY` | Persona A | Implementada | `chore/backend-deploy` |
 
 > Persona B y Persona C: agreguen aquí sus specs (`and-…`, `ops-…`) con su propia etiqueta, por ejemplo `NET`, `ROOM`, `I18N`, `GSI`, `CI`.
