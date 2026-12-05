@@ -406,7 +406,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - La documentación de Render cambió desde la v0.1 (`autoDeployTrigger`): conviene verificar cada campo de infraestructura en la fuente oficial antes de escribir la spec.
   - El *smoke test* encontró que Click expande `*` en Windows, algo que ninguna prueba automática habría mostrado; en Render no afecta.
   - Pensar el orden de las acciones manuales reveló el problema del secreto en la primera fusión antes de que ocurriera.
-- **Revisión:** [ ] revisado por Persona A antes del PR
+- **Revisión:** [✓] revisado por Persona A antes del PR
 
 ---
 
