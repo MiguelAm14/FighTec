@@ -41,6 +41,8 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | A-007 | 2026-12-04 | Claude Code (Claude Sonnet 5.5) | Revisión técnica de la spec be-004 v0.1 | `feature/backend-fights` |
 | A-008 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-004 e implementación de peleas, historial y ranking | `feature/backend-fights` |
 | A-009 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-005 e implementación del detalle en MongoDB y las estadísticas | `feature/backend-nosql` |
+| A-010 | 2026-12-04 | Claude Code (Claude Sonnet 5.5) | Revisión técnica de la spec be-006 v0.1 | `feature/backend-queue` |
+| A-011 | 2026-12-04 | Claude Code (Claude Opus 5.5) | Spec be-006 e implementación de la cola de mensajes | `feature/backend-queue` |
 
 ### A-001 · 2026-12-01 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** ninguna (sesión de planeación, en modo plan sin permisos de edición).
@@ -318,6 +320,54 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Con `filterwarnings = error`, un recurso sin cerrar en una librería aparece como fallo en una prueba al azar. Reproducirlo fuera de pytest, con `tracemalloc`, mostró dónde se creaba el socket.
   - Probar el sustituto en memoria contra el servicio real evita que el sustituto mienta.
+- **Revisión:** [✓] revisado por Persona A antes del PR
+
+### A-010 · 2026-12-04 · Claude Code (Claude Sonnet 5.5)
+- **Spec / rama:** [`be-006-queue`](specs/be-006-queue.md) / `feature/backend-queue`.
+- **Objetivo:** revisar la spec `be-006` v0.1 antes de aprobarla, en especial la decisión de confiar solo en el JWT en `POST /fights`, que permitía al token de un usuario borrado seguir registrando peleas.
+- **Técnica de prompting:**
+  - **Otro modelo, en una sesión aparte, como revisor** (como en A-004 y A-007), con acceso al repositorio para comprobar las afirmaciones con experimentos.
+  - La spec como contexto, con el resumen de decisiones de la sesión autora pegado para auditarlo.
+  - Una objeción concreta de Persona A como punto de partida ("no me gusta"), pidiendo alternativas en lugar de un sí o un no.
+  - Elección explícita de una de las opciones propuestas antes de que la IA escribiera la v0.2.
+- **Prompt (literal, sin el bloque pegado de decisiones):**
+  1. "Now please help me checking @docs/specs/be-006-queue.md and these open decisions, the one about the deleted user being able to still use their token I don't really like, what else can be done?"
+  2. "Yes please write the v0.2 with the option A for deleted users and those fixes."
+- **Resultado:** la spec v0.2. Los cambios principales:
+  - **Opción A para el usuario borrado:** `401` cuando PostgreSQL responde; el token solo se acepta sin más si la BD no está disponible o tarda más de 2 s. Se comprobó que el límite de 2 s corta la búsqueda contra una BD colgada y contra un puerto cerrado, sin dejar conexiones tomadas.
+  - **Cola de reintentos `fight_results.retry`:** devolver el mensaje a la cola lo deja al frente; en una prueba con 30 mensajes que fallaban, solo 10 llegaban al consumidor, así que con MongoDB caído las peleas nuevas no habrían llegado ni a PostgreSQL.
+  - **Doble proceso simultáneo:** ante `IntegrityError`, volver a buscar la pelea.
+  - **Cualquier error al publicar activa el respaldo**, incluido un mensaje devuelto por el broker (`on_return_raises=True`, comprobado con una cola inexistente). Errores inesperados del consumidor a la DLQ.
+  - `fail_fast=False` en lugar de un bucle propio; las pruebas existentes que sí cambian; CA-8.
+- **Correcciones humanas:** Persona A eligió la opción A entre las alternativas y pidió a Claude Code (Opus) revisar la consistencia de la v0.2 antes de implementarla (A-011).
+- **Lecciones:**
+  - Decir qué decisión no convence y pedir alternativas dio una opción mejor que aceptar o rechazar la propuesta original.
+  - El bloqueo de la cola con `requeue` solo apareció al probar con más mensajes que el *prefetch*.
+- **Revisión:** [✓] revisado por Persona A antes del PR
+
+### A-011 · 2026-12-04 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`be-006-queue`](specs/be-006-queue.md) / `feature/backend-queue`.
+- **Objetivo:** que `POST /fights` publique en RabbitMQ y un consumidor en el mismo servicio guarde la pelea, con respaldo en línea, idempotencia y sin perder peleas cuando una BD se cae.
+- **Técnica de prompting:**
+  - La spec breve como prompt; la v0.2 de la revisión (A-010) verificada contra el código de la librería antes de implementarla.
+  - Broker inyectable con una versión en memoria, y las mismas pruebas contra RabbitMQ real en colas de nombre único.
+  - Pruebas de mutación sobre las cuatro decisiones clave y un smoke test deteniendo y levantando RabbitMQ con el servidor en marcha.
+- **Prompt (literal):**
+  1. "Please go ahead with be-006-queue." (redacción de la v0.1)
+  2. "Please check this changes, if everything is ok, please go ahead and implement it." (sobre la v0.2)
+- **Resultado:**
+  - 4 commits: spec v0.1; revisión v0.2 (A-010); funcionalidad con pruebas; este registro, el estado de la spec y el README.
+  - `RabbitBroker` (conexión en segundo plano, tres colas, publicación confirmada, consumidor), `process()` idempotente, `handle_fight_message()` y la comprobación del usuario en `POST /fights`.
+  - 237 pruebas en verde sin servicios y 269 con PostgreSQL, MongoDB y RabbitMQ locales.
+- **Correcciones humanas:** la revisión de la v0.1 (A-010), sobre todo el usuario borrado y la cola de reintentos.
+- **Correcciones de la IA sobre la v0.2:** la spec decía que `connect_robust(fail_fast=False)` evitaba un bucle propio, pero en el código de aio-pika ese llamado espera hasta conectarse. Se creó la conexión a mano y se conectó en una tarea de fondo, que el cierre cancela aunque nunca haya conectado.
+- **Decisiones propias de la IA, a validar:**
+  - Silenciar los registros de aio-pika y aiormq, que incluyen el host del broker, y registrar eventos propios.
+  - Colas de nombre único en las pruebas en lugar de vaciar las colas fijas.
+  - El aviso de MongoDB ahora incluye el `fightId` (cambió una prueba de `be-005`).
+- **Lecciones:**
+  - Leer el código de la librería confirmó un detalle que la documentación no aclaraba: con `fail_fast=False`, la conexión inicial bloquea.
+  - Detener el broker con el servidor en marcha mostró de punta a punta el respaldo y la reconexión, que las pruebas cubren por separado.
 - **Revisión:** [✓] revisado por Persona A antes del PR
 
 ---

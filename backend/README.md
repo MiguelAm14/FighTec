@@ -172,6 +172,13 @@ $env:TEST_MONGODB_URI = "mongodb://fightec:fightec@127.0.0.1:27017/?authSource=a
 pytest -m mongo           # solo las variantes MongoDB
 ```
 
+**Contra RabbitMQ real** (`be-006`): sin configuración, las pruebas usan un broker en memoria "caído" (`POST /fights` procesa en línea). Con `TEST_RABBITMQ_URL`, las pruebas de la cola corren también contra RabbitMQ, en colas con nombre único que borran al terminar (no tocan `fight_results`):
+
+```powershell
+$env:TEST_RABBITMQ_URL = "amqp://fightec:fightec@127.0.0.1:5672/"
+pytest -m rabbitmq        # solo las variantes RabbitMQ
+```
+
 ## Estructura
 
 ```

@@ -14,3 +14,5 @@ google-auth[requests]==2.63.3
 PyJWT==2.15.1
 # be-005 (NOSQL-01): cliente de MongoDB con su API asíncrona (AsyncMongoClient).
 pymongo==4.20.2
+# be-006 (QUEUE-01): cliente de RabbitMQ con reconexión automática.
+aio-pika==10.2.3

@@ -54,6 +54,10 @@ class AuthService:
             raise InvalidTokenError("user-not-found")
         return user
 
+    async def user_exists(self, user_id: int) -> bool:
+        """QUEUE-07: lo usa POST /fights, que ya decodificó el token por su cuenta."""
+        return await self._users.get_by_id(user_id) is not None
+
     async def get_or_create_test_user(self, email: str, name: str) -> tuple[str, User]:
         """AUTH-08: usuario de prueba (sin Google) y un token para él."""
         google_sub = f"{TEST_USER_SUB_PREFIX}{email.strip().lower()}"

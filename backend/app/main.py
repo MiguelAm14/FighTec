@@ -1,4 +1,4 @@
-"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06, DB-01, DB-04, DB-11, AUTH-01, FIGHT-03, NOSQL-01, NOSQL-06).
+"""Raíz de composición de la API FighTec (SETUP-05, SETUP-06, DB-01, DB-04, DB-11, AUTH-01, FIGHT-03, NOSQL-01, NOSQL-06, QUEUE-01, QUEUE-08).
 
 Se arranca en modo fábrica, para que importar este módulo no lea la configuración.
 En Windows, psycopg necesita SelectorEventLoop (DB-04):
@@ -17,11 +17,12 @@ from app.core.config import API_VERSION, get_settings
 from app.core.logging import configure_logging
 from app.db.engine import create_engine_from_url, create_session_factory, ensure_compatible_event_loop
 from app.db.health import make_postgres_check
+from app.db.broker import RabbitBroker
 from app.db.mongo import create_mongo_client, make_mongo_check
 from app.repositories.fight_details_repository import MongoFightDetailsRepository
 from app.routers import auth, fights, health, ranking, users
 from app.routers.errors import register_error_handlers
-from app.services.fight_service import FightDetailsStore
+from app.services.fight_service import FightBroker, FightDetailsStore, Outcome, handle_fight_message
 from app.services.google_auth import GoogleVerifier, verify_google_id_token
 from app.services.health_service import HealthService
 
@@ -58,6 +59,7 @@ def create_app(
     health_service: HealthService | None = None,
     google_verifier: GoogleVerifier | None = None,
     fight_details: FightDetailsStore | None = None,
+    broker: FightBroker | None = None,
 ) -> FastAPI:
     """Construye la app.
 
@@ -68,6 +70,9 @@ def create_app(
     - `fight_details`: almacén del detalle de las peleas (las pruebas inyectan uno en memoria).
       Si no se pasa, se crea el cliente de MongoDB, sin conectarse, y se registra el check
       `mongo`; la app cierra ese cliente al apagarse (NOSQL-01, NOSQL-06).
+    - `broker`: cola de mensajes (las pruebas inyectan uno en memoria). Si no se pasa, se crea el
+      de RabbitMQ y se registra el check `rabbitmq` (QUEUE-01, QUEUE-08). La app arranca el
+      consumidor de cualquier broker al iniciar y lo cierra al apagarse, antes que las BD.
     """
     settings = get_settings()
     configure_logging(settings.log_level)
@@ -82,12 +87,26 @@ def create_app(
         mongo_client = create_mongo_client(settings.mongodb_uri)
         fight_details = MongoFightDetailsRepository(mongo_client[settings.mongodb_db])
 
+    rabbit_broker: RabbitBroker | None = None
+    if broker is None:
+        rabbit_broker = RabbitBroker(settings.rabbitmq_url)
+        broker = rabbit_broker
+    queue_broker: FightBroker = broker
+
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         try:
             ensure_compatible_event_loop(db_engine)  # DB-04: falla al arrancar, no en /health
+
+            async def handler(body: bytes) -> Outcome:
+                return await handle_fight_message(
+                    body, session_factory=app.state.session_factory, details=app.state.fight_details
+                )
+
+            await queue_broker.start(handler)  # no bloquea: conecta en segundo plano
             yield
         finally:
+            await queue_broker.close()  # primero la cola: el consumidor deja de usar las BD
             if owns_engine:
                 await db_engine.dispose()
             if mongo_client is not None:
@@ -111,10 +130,12 @@ def create_app(
         health_service.register("postgres", make_postgres_check(db_engine))  # crítico
         if mongo_client is not None:
             health_service.register("mongo", make_mongo_check(mongo_client))  # no crítico
-        # be-006 registra rabbitmq.
+        if rabbit_broker is not None:
+            health_service.register("rabbitmq", rabbit_broker.check)  # no crítico
     app.state.health_service = health_service
     app.state.google_verifier = google_verifier or verify_google_id_token
     app.state.fight_details = fight_details
+    app.state.broker = queue_broker
 
     app.include_router(auth.router)
     app.include_router(users.router)
