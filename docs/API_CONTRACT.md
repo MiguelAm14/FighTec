@@ -69,6 +69,7 @@ Los IDs vienen de `app/src/main/java/com/example/fightec/entities/GameCatalog.kt
 | `GET` | `/fights/me` | 🔒 | Historial del usuario |
 | `GET` | `/ranking?limit=20` | — | Ranking por victorias |
 | `GET` | `/health` | — | Estado del servicio y sus dependencias |
+| `GET` | `/health/live` | — | *Health check* de Render, sin dependencias (v1.0.1) |
 
 ---
 
@@ -251,7 +252,9 @@ Ranking de la escuela. Es **público**, para mostrarlo sin sesión y en la demo 
 ---
 
 ### 5.7 `GET /health`
-Estado del servicio. Render lo usa como *health check*; también sirve para "despertar" el servicio antes de la demo.
+Estado del servicio. Sirve para "despertar" el servicio antes de la demo.
+
+> **v1.0.1:** el *health check* de Render es `GET /health/live`, que responde `200` con `{"status": "ok"}` sin consultar ninguna dependencia (`be-007`). Así Render no mantiene despierta la BD ni reinicia la API cuando falla una dependencia. Es una ruta de infraestructura: la app no la necesita, y `GET /health` no cambia.
 
 **Response `200`**
 ```json
@@ -332,3 +335,4 @@ PostgreSQL guarda el **resumen** (ranking e historial); MongoDB guarda el **deta
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | v1 | 2026-12-01 | Persona A | Contrato inicial a partir de `FighTec.pdf`. Agrega `GET /users/me/stats`, la respuesta `202` de `POST /fights`, el formato de `/ranking` y `/health`, y las reglas de validación. |
+| v1.0.1 | 2026-12-05 | Persona A | §5.7: Render usa `GET /health/live` como *health check* (`be-007`). Sin cambios para la app. |

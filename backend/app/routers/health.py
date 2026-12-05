@@ -1,4 +1,4 @@
-"""GET /health (contrato §5.7, SETUP-07, SETUP-08)."""
+"""GET /health y GET /health/live (contrato §5.7, SETUP-07, SETUP-08, DEPLOY-05)."""
 
 from typing import Annotated
 
@@ -10,6 +10,7 @@ from app.schemas.health import (
     HEALTH_EXAMPLE_ERROR,
     HEALTH_EXAMPLE_OK,
     HealthResponse,
+    LiveResponse,
 )
 from app.services.health_service import HealthService
 
@@ -24,8 +25,8 @@ que se integran), con un tiempo límite por revisión.
 - **200 · `degraded`**: falla MongoDB o RabbitMQ; la API sigue funcionando.
 - **503 · `error`**: falla PostgreSQL, la dependencia crítica.
 
-Render lo usa como *health check*, y también sirve para despertar el servicio antes de una
-demo. No revela detalles internos: solo `ok` o `error` por dependencia.
+Sirve para despertar el servicio antes de una demo; Render no lo consulta (usa `/health/live`).
+No revela detalles internos: solo `ok` o `error` por dependencia.
 """.strip()
 
 
@@ -71,3 +72,21 @@ async def health(
     if report.status == "error":
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return HealthResponse(status=report.status, version=API_VERSION, checks=report.checks)
+
+
+LIVE_DESCRIPTION = """
+*Liveness*: responde `200` si el proceso de la API está vivo, **sin consultar ninguna
+dependencia**. Es el *health check* de Render: así sus consultas frecuentes no mantienen
+despierta a Neon, y una BD caída no hace que Render reinicie la API. Para el estado de las
+dependencias, usar `GET /health`.
+""".strip()
+
+
+@router.get(
+    "/health/live",
+    response_model=LiveResponse,
+    summary="El proceso responde (health check de Render)",
+    description=LIVE_DESCRIPTION,
+)
+async def health_live() -> LiveResponse:
+    return LiveResponse(status="ok")

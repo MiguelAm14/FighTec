@@ -1,4 +1,4 @@
-"""CA-2, CA-3, CA-4 (SETUP-02, SETUP-03, SETUP-04, SETUP-14): configuración."""
+"""CA-2, CA-3, CA-4 (SETUP-02, SETUP-03, SETUP-04, SETUP-14) y be-007 CA-7 (DEPLOY-07): configuración."""
 
 import asyncio
 import logging
@@ -196,3 +196,30 @@ def test_get_settings_cache_and_cache_clear(monkeypatch: pytest.MonkeyPatch) -> 
     assert get_settings().log_level == "INFO"  # sigue en caché
     get_settings.cache_clear()
     assert get_settings().log_level == "ERROR"
+
+
+# --- be-007 CA-7: MIGRATIONS_DATABASE_URL (DEPLOY-07) -------------------------------------
+
+def test_migrations_database_url_used_by_alembic(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pw-pooler@db-pooler.example.com/fightec")
+    monkeypatch.setenv("MIGRATIONS_DATABASE_URL", "postgres://user:pw-direct@db.example.com/fightec")
+    settings = Settings()
+    assert settings.alembic_database_url == "postgresql+psycopg://user:pw-direct@db.example.com/fightec"
+    # La app sigue usando DATABASE_URL.
+    assert settings.database_url == "postgresql+psycopg://user:pw-pooler@db-pooler.example.com/fightec"
+    for text in (repr(settings), str(settings)):
+        assert "pw-direct" not in text and "pw-pooler" not in text
+
+
+def test_migrations_database_url_falls_back_to_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pw@db.example.com/fightec")
+    settings = Settings()
+    assert settings.migrations_database_url is None
+    assert settings.alembic_database_url == settings.database_url
+
+
+def test_migrations_database_url_not_required_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    for name, value in CLOUD_URLS.items():
+        monkeypatch.setenv(name, value)
+    assert Settings().alembic_database_url == CLOUD_URLS["DATABASE_URL"]

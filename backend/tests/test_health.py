@@ -1,4 +1,4 @@
-"""CA-7 a CA-10 (SETUP-07 a SETUP-11): GET /health y HealthService."""
+"""CA-7 a CA-10 (SETUP-07 a SETUP-11): GET /health y HealthService. be-007 CA-1 (DEPLOY-05): GET /health/live."""
 
 import asyncio
 import logging
@@ -187,3 +187,33 @@ def test_health_openapi_documents_200_and_503(client: TestClient) -> None:
     error_content = operation["responses"]["503"]["content"]["application/json"]
     assert set(error_content["examples"]) == {"error"}
     assert error_content["schema"]["$ref"].endswith("/HealthResponse")
+
+
+# --- be-007 CA-1: GET /health/live (DEPLOY-05) ---------------------------------------------
+
+def test_health_live_ignores_dependencies(tmp_path: Path) -> None:
+    called: list[str] = []
+
+    def failing(name: str):
+        async def check() -> None:
+            called.append(name)
+            raise ConnectionError("caído")
+
+        return check
+
+    service = HealthService({name: failing(name) for name in ("postgres", "mongo", "rabbitmq")})
+    with sqlite_app_client(tmp_path, health_service=service) as client:
+        live = client.get("/health/live")
+        assert called == []  # /health/live no ejecutó ningún check
+        full = client.get("/health")
+
+    assert live.status_code == 200
+    assert live.json() == {"status": "ok"}
+    assert full.status_code == 503
+    assert sorted(called) == ["mongo", "postgres", "rabbitmq"]
+
+
+def test_health_live_documented_in_openapi(client: TestClient) -> None:
+    operation = client.get("/openapi.json").json()["paths"]["/health/live"]["get"]
+    assert operation["tags"] == ["health"]
+    assert "Render" in operation["description"]
