@@ -77,6 +77,7 @@ private fun SubmissionStatus(state: SubmissionState) {
         SubmissionState.IDLE -> ""
         SubmissionState.SENDING -> "Guardando…"
         SubmissionState.SAVED -> "Resultado guardado"
+        SubmissionState.SAVED_OFFLINE -> "Guardado sin conexión. Se enviará después."
         SubmissionState.FAILED -> "No se pudo guardar"
     }
     val color = if (state == SubmissionState.FAILED) Color(0xFFE53935) else Color(0xFFB0BEC5)

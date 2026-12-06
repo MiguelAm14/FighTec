@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.fightec.entities.FightSummary
+import com.example.fightec.ui.components.Accent
 import com.example.fightec.ui.components.CardBackground
 import com.example.fightec.ui.components.EmptyView
 import com.example.fightec.ui.components.MutedText
@@ -42,12 +43,13 @@ fun HistoryScreen(
     val state by vm.state.collectAsState()
 
     ScreenFrame(title = "HISTORIAL", onBack = onBack) {
-        StateContent(state, onRetry = vm::load) { fights ->
-            if (fights.isEmpty()) {
+        StateContent(state, onRetry = vm::load) { data ->
+            if (data.pending.isEmpty() && data.fights.isEmpty()) {
                 EmptyView("Todavía no has peleado. ¡Ve a jugar!")
             } else {
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(fights, key = { it.id }) { FightRow(it) }
+                    items(data.pending, key = { it.id }) { FightRow(it, isPending = true) }
+                    items(data.fights, key = { it.id }) { FightRow(it) }
                 }
             }
         }
@@ -55,7 +57,7 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun FightRow(fight: FightSummary) {
+private fun FightRow(fight: FightSummary, isPending: Boolean = false) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -82,9 +84,10 @@ private fun FightRow(fight: FightSummary) {
         Text(formatDuration(fight.durationSec), color = Color.White, fontSize = 16.sp)
         Text("Vida ${fight.hpLeft}", color = Color.White, fontSize = 16.sp, modifier = Modifier.width(72.dp))
         Text(
-            formatLocalDate(fight.createdAt),
-            color = MutedText,
+            if (isPending) "Pendiente" else formatLocalDate(fight.createdAt),
+            color = if (isPending) Accent else MutedText,
             fontSize = 13.sp,
+            fontWeight = if (isPending) FontWeight.Bold else FontWeight.Normal,
             textAlign = TextAlign.End,
             modifier = Modifier.width(150.dp)
         )
