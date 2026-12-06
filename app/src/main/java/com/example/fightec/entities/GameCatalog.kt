@@ -38,5 +38,7 @@ object GameCatalog {
     )
 
     fun character(id: Int) = characters.first { it.id == id }
+    /** For IDs that come from the server, which may know characters this version does not. */
+    fun characterOrNull(id: Int) = characters.firstOrNull { it.id == id }
     fun arena(id: Int) = arenas.first { it.id == id }
 }
