@@ -111,7 +111,7 @@ sealed interface ApiResult<out T> {
 - [x] Dependencias, manifiesto y `buildConfig` (`NET-01` a `NET-03`)
 - [x] `services/`, DTO y `ApiResult` (`NET-04` a `NET-09`)
 - [x] Repositorios, `FighTecApp` y `AppContainer`; borrar las clases vacías (`NET-10` a `NET-12`)
-- [ ] Verificación manual en dispositivo (falta CA-2) y CI en verde
+- [ ] Verificación manual en dispositivo (falta CA-3 con sesión contra Render) y CI en verde
 - [x] Entrada en `docs/PROMPTS.md`
 - [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 

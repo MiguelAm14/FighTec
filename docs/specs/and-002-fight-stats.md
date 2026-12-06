@@ -129,6 +129,7 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 4. **Dos peleas seguidas:** si el envío de la anterior termina tarde, no pisa el estado de la más nueva.
 5. **La duración empieza a medirse** en la primera llamada a `startFight()` o a `tick()`, para que las pruebas puedan avanzar la pelea sin el bucle real.
 6. **Bloqueos:** se cuenta uno cuando el golpe de la CPU pasa a "conectado" en ese *tick* y el jugador estaba bloqueando.
+7. **Cambio posterior (`and-004`, `ROOM-05`):** sin conexión, con `503` o con `401`, la pelea ahora se guarda como pendiente y la victoria dice "Guardado sin conexión. Se enviará después.". "No se pudo guardar" queda para los demás errores. Esto reemplaza la segunda parte de CA-6; la verificación de abajo es anterior.
 
 ### Verificación (2026-12-05)
 
