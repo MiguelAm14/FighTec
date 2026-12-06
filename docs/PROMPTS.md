@@ -415,6 +415,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | ID | Fecha | Herramienta | Tema | Spec / rama |
 |---|---|---|---|---|
 | P1-001 | 2026-12-05 | Claude Code (Claude Opus 5.5) | Estado del proyecto, plan de cierre para dos personas y specs del trabajo restante | `docs/remaining-plan` |
+| P1-002 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Implementación de la capa de red (`and-001`) | `feature/android-network` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -456,6 +457,35 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Probar la API desplegada encontró una falla (MongoDB) que la documentación daba por resuelta.
   - Preguntar por los roles antes de planear habría evitado la primera corrección.
   - Leer la navegación antes de escribir la spec reveló un error que se habría visto recién en la demo.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-002 · 2026-12-06 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`and-001-network`](specs/and-001-network.md) / `feature/android-network`.
+- **Objetivo:** montar la base de red de la app (Retrofit, token en DataStore, repositorios) y ordenar el proyecto por capas.
+- **Técnica de prompting:**
+  - La spec aprobada como prompt; un PR por spec.
+  - Versiones consultadas en los repositorios oficiales de Maven antes de fijarlas, y compatibilidades revisadas en los POM y metadatos de Gradle (Retrofit con OkHttp, Room 3 con Kotlin).
+  - Compilación antes y después de cada lote, empezando por las dependencias (el riesgo principal era KSP con AGP 9).
+  - Prueba temporal contra la API real para comprobar el mapeo de respuestas.
+- **Prompt:** (resumen fiel) "Mientras aprueban el PR anterior, empecemos lo de Persona 1 en una rama nueva; ¿qué opinas de un PR por spec?"
+- **Resultado:**
+  - 5 commits: aprobación de la spec, dependencias, capa `services/`, repositorios con el contenedor, y documentación.
+  - `ApiService` con los 7 endpoints, `RetrofitClient` (60 s), `AuthInterceptor`, `TokenStore`, `ApiResult`/`safeApiCall`, DTO y modelos separados, cuatro repositorios, `AppContainer` y `FighTecApp`.
+  - Compila con `assembleDebug testDebugUnitTest`; la prueba temporal contra Render pasó en los 6 casos.
+- **Correcciones humanas:**
+  - La persona propuso un PR por spec; se acordó encadenar ramas si una aprobación tarda.
+- **Correcciones de la IA:**
+  - `googleid` 1.2.1 rompió la compilación (metadatos de Kotlin 2.4): se bajó a 1.2.0 en lugar de subir Kotlin en todo el proyecto.
+  - Se eligió OkHttp 4.12.0 (la de Retrofit 3) en lugar de la 5.x más reciente.
+  - La primera compilación falló porque Gradle tomó el JRE de VS Code; se resolvió sin tocar el repositorio.
+  - `FightResult` y `FightStats` se adelantaron de `and-002`, porque `FightRepository.submit` los necesita.
+- **Decisiones propias de la IA, a validar:**
+  - `WEB_CLIENT_ID` en `gradle.properties` (versionado, vacío por ahora) y `DEBUG_TOKEN` en `local.properties`.
+  - `clearIfCurrent` en `TokenStore`, y que el `DEBUG_TOKEN` no se reutilice después de un `401`.
+  - Una regla de R8 para los DTO aunque la optimización está apagada.
+- **Lecciones:**
+  - Compilar `main` antes de cambiar nada separó los problemas del entorno de los del código.
+  - Revisar con qué versión se publicó cada librería evitó mezclar versiones mayores de OkHttp.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---
