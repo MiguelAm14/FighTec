@@ -16,6 +16,7 @@ import com.example.fightec.services.local.FightDao
 import com.example.fightec.services.map
 import com.example.fightec.services.safeApiCall
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,9 @@ class FightRepository(
     private val api: ApiService,
     private val dao: FightDao,
     /** The application scope: the fight screen is destroyed while the result is still being sent. */
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    /** Called after pending fights reach the server, to refresh what depends on them. */
+    private val onPendingSent: suspend () -> Unit = {}
 ) : FightSubmitter {
 
     private val _lastSubmission = MutableStateFlow(SubmissionState.IDLE)
@@ -71,6 +74,17 @@ class FightRepository(
             }
             // A slow earlier fight must not overwrite the state of a newer one.
             if (number == submissionCount.get()) _lastSubmission.value = outcome
+        }
+    }
+
+    /** Fire and forget: leaving the menu must not cancel a send halfway (ROOM-07). */
+    fun syncPending() {
+        scope.launch {
+            if (flushPending() > 0) {
+                delay(SERVER_QUEUE_DELAY_MS)
+                refresh()
+                onPendingSent()
+            }
         }
     }
 
@@ -129,5 +143,7 @@ class FightRepository(
 
     private companion object {
         const val TAG = "FightRepository"
+        /** The server saves fights through a queue; about a second later they show up (contract §5.4). */
+        const val SERVER_QUEUE_DELAY_MS = 1_000L
     }
 }
