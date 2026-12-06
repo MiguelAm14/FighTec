@@ -84,14 +84,23 @@ signingConfigs {
 
 ## 8. Tareas
 - [ ] Spec aprobada
-- [ ] Crear la llave y configurar `signingConfigs.debug` (`KEY-01`, `KEY-02`)
-- [ ] Anotar el SHA-1 en §9 (`KEY-03`)
+- [x] Crear la llave y configurar `signingConfigs.debug` (`KEY-01`, `KEY-02`)
+- [x] Anotar el SHA-1 en §9 (`KEY-03`)
 - [ ] Actualizar `ops-001` (alcance y notas)
 - [ ] Entrada en `docs/PROMPTS.md`
 - [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-*Se llena al terminar.*
+1. **SHA-1 de la llave (`KEY-03`)** para registrar en el cliente Android de Google Cloud, con el paquete `com.example.fightec`:
+   ```
+   SHA-1:   8F:28:E9:97:D5:D4:E9:A3:C6:84:41:97:E2:D4:8F:0C:49:72:18:C7
+   SHA-256: A2:76:C1:FB:C6:98:72:CF:32:B1:F8:AF:A5:88:54:83:BB:77:24:FF:F4:2A:AD:ED:8C:B9:5B:01:2F:0B:1B:D3
+   ```
+   Válida hasta el 2054-04-23.
+2. `./gradlew :app:signingReport` muestra ese SHA-1 en la variante `debug`, y `apksigner verify --print-certs` sobre el `app-debug.apk` recién compilado da el mismo (`CN=FighTec Debug`).
+3. `release.yml` no cambia: ya compila con `assembleDebug`, así que el APK de *Releases* sale con esta llave.
+4. **Pendiente (fuera del repositorio):** registrar el SHA-1 en Google Cloud y hacer la prueba con el APK de *Releases* (CA-2 y CA-3) cuando exista el siguiente tag.
+5. Quien tenga instalada una versión firmada con otra llave debe desinstalarla antes de instalar la nueva.
 
 ## 10. Historial de revisiones
 
