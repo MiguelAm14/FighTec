@@ -13,7 +13,7 @@
 | FastAPI por capas, Swagger, JWT, `/auth/google` | ✅ | `be-001` a `be-004` verificadas; `https://fightec-api.onrender.com/docs` responde 200 |
 | PostgreSQL en Neon + Alembic | ✅ | `/health` → `postgres: ok` |
 | RabbitMQ (CloudAMQP) + consumidor | ✅ | `/health` → `rabbitmq: ok` |
-| MongoDB Atlas (`fight_details`) | ⚠️ | `/health` → `mongo: error` en producción |
+| MongoDB Atlas (`fight_details`) | ✅ | `/health` → `mongo: ok` (2026-12-06; el 2026-12-05 respondía `error`) |
 | Despliegue en Render + deploy continuo | ✅ | Servicio arriba |
 | Entrega: URL, usuario de prueba, **colección de Postman** | ⚠️ | Falta la colección; la URL no está en el contrato (lo cubre 2.2) |
 

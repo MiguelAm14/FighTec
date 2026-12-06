@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Implementada (v0.2) |
+| **Estado** | Verificada (v0.2) |
 | **Etiqueta** | `QUEUE` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona B o C (PR) |
@@ -120,6 +120,7 @@ backend/requirements.txt           # mod: aio-pika==10.2.3
 | CA-1 a CA-6 | ✅ | `pytest` sin servicios: **237 en verde** y 32 *skipped* (variantes PostgreSQL, MongoDB y RabbitMQ), estable en 3 ejecuciones. |
 | CA-7 y CA-8, y BD locales | ✅ | Con `TEST_RABBITMQ_URL`, `TEST_DATABASE_URL` y `TEST_MONGODB_URI` (Docker): **269 en verde**, 0 *skipped*, en 3 ejecuciones. |
 | Smoke test con uvicorn | ✅ | RabbitMQ, MongoDB (base temporal) y SQLite migrada: `/health` con los tres checks en `ok`; `POST /fights` → `"queued"` y la pelea en el historial y las estadísticas; las tres colas creadas. Con RabbitMQ detenido: `/health` → `degraded` y `POST /fights` → `"processed"`. Al levantarlo, el broker se reconectó solo y `POST /fights` volvió a `"queued"`. El log solo muestra eventos y tipos de error. |
+| Producción (2026-12-06) | ✅ | PR #6 fusionado. En Render con CloudAMQP: `GET /health` → `200` con `rabbitmq: ok` (y `postgres` y `mongo` en `ok`). El recorrido completo de una pelea en producción se comprueba en `be-007` CA-5. |
 
 ## 10. Historial de revisiones
 
