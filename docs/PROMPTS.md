@@ -419,6 +419,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-003 | 2026-12-06 | Claude Code (Claude Sonnet 5.5) | Inicio de sesión con Google (`ops-001`) | `feature/google-login` |
 | P1-004 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Contadores de la pelea y envío del resultado (`and-002`) | `feature/fight-stats` |
 | P1-005 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Pantallas de Ranking, Historial y Perfil (`and-003`) | `feature/android-screens` |
+| P1-006 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Caché y peleas pendientes con Room (`and-004`) y cierre de Persona 1 | `feature/android-room` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -550,6 +551,32 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - "Cerrar sesión" en el encabezado de Perfil.
   - La fila propia del ranking dice "(tú)", además de ir resaltada.
 - **Lecciones:** ejecutar el backend en local permite probar las pantallas sin depender de Google Cloud ni tocar producción.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-006 · 2026-12-05 · Claude Code (Claude Sonnet 5.5)
+- **Spec / rama:** [`and-004-room`](specs/and-004-room.md) y [`PLAN.md`](PLAN.md) §8 / `feature/android-room` (sale de `feature/android-screens`).
+- **Objetivo:** mostrar el ranking y el historial sin conexión, no perder las peleas jugadas sin red, y dejar documentado el cierre del trabajo de Persona 1.
+- **Técnica de prompting:**
+  - La spec aprobada como prompt; un commit por grupo de requisitos.
+  - Versión de `sqlite-framework` consultada en el repositorio de Maven de Google.
+  - Prueba en el emulador contra el backend en local, alternando el modo avión y comparando capturas, registros de red y respuestas de la API.
+  - Pruebas JVM temporales con API y DAO falsos para las ramas que el emulador no provoca (`503`, `401`, `422`, envíos simultáneos).
+- **Prompt:** (literal) "si, y en ese mismo pr que hagas venga el cierre de persona 1."
+- **Resultado:**
+  - Base de datos Room con tres tablas; caché del ranking y del historial con aviso; peleas pendientes con reenvío al abrir la app y al volver al menú; limpieza al cerrar sesión.
+  - CA-1 a CA-7 verificados en el emulador contra la API local.
+  - `PLAN.md`: estado actualizado y §8 con entregas, orden de fusión, pendientes, limitaciones y notas para Persona 2.
+- **Correcciones humanas:** ninguna sobre `and-004` hasta ahora.
+- **Correcciones de la IA:**
+  - Faltaba un `import` y la compilación falló; se corrigió antes de subir.
+  - Un comentario duplicado en `SubmissionState` dejaba sin documentar la primera línea; se unió.
+  - El plan pedía probar los contadores con un `FightRepository` falso, que ya no se puede sustituir así: se cambió por un `FightSubmitter`.
+- **Decisiones propias de la IA, a validar:**
+  - Borrar historial y pendientes también cuando entra una cuenta de Google distinta de la anterior.
+  - Cerrar sesión intenta enviar las pendientes y espera la respuesta, aunque tarde.
+  - Un `422` en el reenvío descarta la pelea.
+  - "Reintentar" dentro del aviso de datos guardados.
+- **Lecciones:** guardar sin conexión obliga a decidir de quién es cada dato local cuando cambia la sesión.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---
