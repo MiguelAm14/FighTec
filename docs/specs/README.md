@@ -37,7 +37,7 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 | [`and-004-room.md`](and-004-room.md) | `ROOM` | Persona 1 | Implementada | `feature/android-room` |
 | [`and-005-i18n.md`](and-005-i18n.md) | `I18N` | Persona 2 | Borrador | `feature/android-i18n` |
 | [`ops-001-google-sign-in.md`](ops-001-google-sign-in.md) | `GSI` | Persona 1 | Implementada | `feature/google-login` |
-| [`ops-002-git-rules.md`](ops-002-git-rules.md) | `GIT` | Persona 2 | Borrador | `chore/git-rules` |
+| [`ops-002-git-rules.md`](ops-002-git-rules.md) | `GIT` | Persona 2 | Borrador | `docs/backend-handoff` |
 | `ops-004-demo.md` | `DEMO` | Por definir | Por escribir | `docs/demo` |
 
 > Reparto para el cierre en [`../PLAN.md`](../PLAN.md): Persona 1 y Persona 2. La presentación (`ops-004`) queda fuera de ese reparto. El CI (`ops-003`) ya existe en `.github/workflows/ci.yml`.
