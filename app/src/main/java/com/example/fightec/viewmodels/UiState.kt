@@ -12,7 +12,8 @@ import kotlinx.coroutines.launch
 /** What a screen that reads from the API is showing (and-003, SCREENS-02). */
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
-    data class Success<T>(val data: T) : UiState<T>
+    /** [isStale]: the server could not be reached and this is cached data (and-004, ROOM-04). */
+    data class Success<T>(val data: T, val isStale: Boolean = false) : UiState<T>
     data class Error(val reason: ErrorReason) : UiState<Nothing>
 }
 

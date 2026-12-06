@@ -36,7 +36,6 @@ import com.example.fightec.ui.components.ScreenFrame
 import com.example.fightec.ui.components.StateContent
 import com.example.fightec.ui.components.formatPercent
 import com.example.fightec.viewmodels.RankingViewModel
-import com.example.fightec.viewmodels.UiState
 
 @Composable
 fun RankingScreen(
@@ -44,11 +43,16 @@ fun RankingScreen(
     vm: RankingViewModel = viewModel(factory = RankingViewModel.Factory)
 ) {
     val state by vm.state.collectAsState()
+    val refreshing by vm.isRefreshing.collectAsState()
 
     ScreenFrame(
         title = "RANKING",
         onBack = onBack,
-        action = { Button(onClick = vm::load, enabled = state != UiState.Loading) { Text("Actualizar") } }
+        action = {
+            Button(onClick = vm::load, enabled = !refreshing) {
+                Text(if (refreshing) "Actualizando…" else "Actualizar")
+            }
+        }
     ) {
         StateContent(state, onRetry = vm::load) { data ->
             if (data.entries.isEmpty()) {

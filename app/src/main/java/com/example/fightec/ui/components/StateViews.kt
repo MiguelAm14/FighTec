@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,7 +73,22 @@ fun <T> StateContent(state: UiState<T>, onRetry: () -> Unit, content: @Composabl
     when (state) {
         UiState.Loading -> LoadingView()
         is UiState.Error -> ErrorView(state.reason, onRetry)
-        is UiState.Success -> content(state.data)
+        is UiState.Success -> Column(Modifier.fillMaxSize()) {
+            if (state.isStale) StaleNotice(onRetry)
+            Box(Modifier.fillMaxWidth().weight(1f)) { content(state.data) }
+        }
+    }
+}
+
+@Composable
+private fun StaleNotice(onRetry: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Sin conexión: mostrando datos guardados", color = Accent, fontSize = 14.sp)
+        TextButton(onClick = onRetry) { Text("Reintentar", color = Color.White) }
     }
 }
 
