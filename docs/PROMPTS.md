@@ -421,7 +421,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-005 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Pantallas de Ranking, Historial y Perfil (`and-003`) | `feature/android-screens` |
 | P1-006 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Caché y peleas pendientes con Room (`and-004`) y cierre de Persona 1 | `feature/android-room` |
 | P1-007 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Siete escenarios 16 bits, selector con "Al azar" y tamaño de los luchadores (`and-006`) | `feature/android-arenas` |
-| P1-008 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Menú de inicio estilo 16 bits (`and-007`) | `feature/android-arenas` |
+| P1-008 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Interfaz estilo 16 bits: menú y demás pantallas (`and-007`) | `feature/android-arenas` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -640,19 +640,25 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Logo generado con Python y revisado en una vista ampliada antes de llevarlo a la app.
   - Revisión en el emulador que Persona 1 tenía abierto, con capturas del menú en reposo y con un botón presionado.
 - **Prompt:** (literal) "aprovechando que la rama es de features de Ui, puedes tambien mejorar el menu de inicio? que se vea mas de juego y mas estilo 16 bits"
+- **Prompt de seguimiento:** (literal) "se ve genial!! puedes incluir ese mismo estilo en las demas pantallas del juego? y un detalle menor, que los personajes se vean el uno al otro, por que en este ejmplo ven en la misma direccion"
 - **Resultado:**
   - `Retro.kt` con `PixelFont`, `PixelButton` y `Modifier.scanlines()`, para reutilizar en otras pantallas.
   - Menú con escenario y luchadores al azar, logo "FIGHTEC" en pixel art, botones que se hunden y un cursor que parpadea junto a JUGAR.
   - CA-1 a CA-5 verificados (detalle en la spec, §9).
-- **Correcciones humanas:** ninguna sobre `and-007` hasta ahora.
+  - El mismo estilo en login, selección, ranking, historial, perfil, victoria y pelea. CA-6 y CA-7 verificados, salvo el login.
+  - Oswaldo marcado como "mira a la izquierda": ya no pelea de espaldas al rival.
+- **Correcciones humanas:** en el menú, Persona 1 vio a los dos luchadores mirando hacia el mismo lado. La causa era el dato de Oswaldo en el catálogo, que también afectaba la pelea.
 - **Correcciones de la IA:**
   - La flecha ▶ de la fuente se veía deforme; se cambió por un triángulo dibujado con `Canvas`.
-  - `maxWidth` no se podía leer dentro de `with(LocalDensity.current)` y la compilación falló; se leyó antes.
+  - `maxWidth` no se podía leer dentro de `with(LocalDensity.current)` ni dentro de la columna, y la compilación falló dos veces; se leyó antes.
+  - Los controles de la pelea se veían negros y los nombres chocaban con el reloj; se corrigió tras revisar la captura.
+  - En Historial el título quedaba cargado a la derecha; ahora se centra en la pantalla.
 - **Decisiones propias de la IA, a validar:**
   - La fuente Press Start 2P y la paleta: JUGAR rojo, los demás azules y el subtítulo amarillo.
   - Escenario y luchadores al azar en cada apertura de la app.
   - Botones sin efecto *ripple*.
-  - No cambiar todavía las otras pantallas.
+  - El fondo de cada pantalla: escenario al azar en las listas, el elegido en la selección y el de la pelea en la victoria.
+  - Las barras del rival se vacían hacia la derecha.
 - **Lecciones:** dejar los textos como texto, con una fuente pixel, y no como imágenes mantiene abierta la traducción de `and-005`.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
