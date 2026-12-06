@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Aprobada (v0.1) |
 | **Etiqueta** | `NET` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -107,7 +107,7 @@ sealed interface ApiResult<out T> {
 | Modo avión → `NetworkError` | manual | CA-5 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
+- [x] Spec aprobada (revisión de Persona 2 en el PR #8)
 - [ ] Dependencias, manifiesto y `buildConfig` (`NET-01` a `NET-03`)
 - [ ] `services/`, DTO y `ApiResult` (`NET-04` a `NET-09`)
 - [ ] Repositorios, `FighTecApp` y `AppContainer`; borrar las clases vacías (`NET-10` a `NET-12`)

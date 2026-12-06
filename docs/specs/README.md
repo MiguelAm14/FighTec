@@ -31,7 +31,7 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 | [`be-006-queue.md`](be-006-queue.md) | `QUEUE` | Persona A | Verificada | `feature/backend-queue` |
 | [`be-007-deploy.md`](be-007-deploy.md) | `DEPLOY` | Persona A | Verificada | `chore/backend-deploy` |
 | [`be-008-handoff.md`](be-008-handoff.md) | `HANDOFF` | Persona 2 | Borrador | `docs/backend-handoff` |
-| [`and-001-network.md`](and-001-network.md) | `NET` | Persona 1 | Borrador | `feature/android-network` |
+| [`and-001-network.md`](and-001-network.md) | `NET` | Persona 1 | Aprobada | `feature/android-network` |
 | [`and-002-fight-stats.md`](and-002-fight-stats.md) | `COUNT` | Persona 1 · Persona 2 (pruebas) | Borrador | `feature/fight-stats` |
 | [`and-003-screens.md`](and-003-screens.md) | `SCREENS` | Persona 1 | Borrador | `feature/android-screens` |
 | [`and-004-room.md`](and-004-room.md) | `ROOM` | Persona 1 | Borrador | `feature/android-room` |
