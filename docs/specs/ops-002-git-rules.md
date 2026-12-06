@@ -6,7 +6,7 @@
 | **Etiqueta** | `GIT` |
 | **Responsable** | Persona 2 |
 | **Revisor** | Persona 1 |
-| **Rama** | `chore/git-rules` |
+| **Rama** | `docs/backend-handoff` (la misma de `be-008`: los dos van en un solo PR) |
 | **Rúbrica** | Git (15) |
 | **Relacionado** | `FighTec.pdf` (Persona C, punto 2) · `docs/FighTec_SpecDriven.md` §4 y §5 · `docs/PLAN.md` 2.1 |
 
@@ -43,7 +43,7 @@ docs/FighTec_SpecDriven.md    # mod: enlace a CLAUDE.md
 
 **Pasos**
 ```bash
-git switch main && git pull && git switch -c chore/git-rules
+git switch docs/backend-handoff && git pull
 git rm -r --cached .idea
 # editar .gitignore: borrar las líneas /.idea/… y agregar /.idea/
 git commit -m "chore(git): stop tracking .idea and ignore it [GIT-01][GIT-02]"
@@ -85,3 +85,4 @@ git commit -m "docs: add CLAUDE.md with the team's AI rules [GIT-03][GIT-04]"
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | v0.1 | 2026-12-05 | Persona 2 y Persona 1 (con Claude Code) | Borrador inicial. |
+| v0.2 | 2026-12-06 | Persona 2 y Persona 1 (con Claude Code) | Pasa a la rama y al PR de `be-008`, para reducir el número de PRs. Los requisitos no cambian. |
