@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada (v0.1) |
+| **Estado** | Implementada (v0.1) |
 | **Etiqueta** | `NET` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -108,15 +108,38 @@ sealed interface ApiResult<out T> {
 
 ## 8. Tareas
 - [x] Spec aprobada (revisión de Persona 2 en el PR #8)
-- [ ] Dependencias, manifiesto y `buildConfig` (`NET-01` a `NET-03`)
-- [ ] `services/`, DTO y `ApiResult` (`NET-04` a `NET-09`)
-- [ ] Repositorios, `FighTecApp` y `AppContainer`; borrar las clases vacías (`NET-10` a `NET-12`)
-- [ ] Verificación manual en dispositivo y CI en verde
-- [ ] Entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] Dependencias, manifiesto y `buildConfig` (`NET-01` a `NET-03`)
+- [x] `services/`, DTO y `ApiResult` (`NET-04` a `NET-09`)
+- [x] Repositorios, `FighTecApp` y `AppContainer`; borrar las clases vacías (`NET-10` a `NET-12`)
+- [ ] Verificación manual en dispositivo (CA-2, CA-4, CA-6) y CI en verde
+- [x] Entrada en `docs/PROMPTS.md`
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+
+**Commits (5):** la aprobación de la spec, las dependencias, la capa `services/`, los repositorios con el contenedor, y esta documentación.
 
 ## 9. Notas de implementación
-*Se llena al terminar.*
+1. **OkHttp 4.12.0 y no 5.x:** Retrofit 3.0.0 (la última) se publicó con OkHttp 4.12.0. Se usa la misma versión para `okhttp` y `logging-interceptor`, para no mezclar versiones mayores.
+2. **`googleid` 1.2.0 y no 1.2.1:** la 1.2.1 está compilada con metadatos de Kotlin 2.4, que el Kotlin 2.2.10 del proyecto no puede leer (`compileDebugKotlin` falla aunque no se use). Si el proyecto sube de Kotlin, se puede actualizar.
+3. **Room 3 (`androidx.room3` 3.0.3) con KSP 2.3.15** compila con AGP 9.3.3 y su Kotlin integrado. Room 3 solo exige `kotlin-stdlib` 2.1.20 o mayor.
+4. **Dónde van los valores de `buildConfig`:**
+   - `WEB_CLIENT_ID` sale de `fightec.webClientId` en `gradle.properties` (versionado, porque no es secreto). Queda vacío hasta que se pegue el Web Client ID; lo necesita `ops-001`.
+   - `DEBUG_TOKEN` sale de `fightec.debugToken` en `local.properties` (ignorado por Git), solo en `debug`.
+5. **Modelos de la app separados de los DTO** (`entities/PlayerModels.kt`): `User`, `PlayerStats`, `FightSummary`, `RankingEntry`, `FightStats` y `FightResult`. Los repositorios devuelven estos modelos; los DTO no salen de la capa de red. `FightResult` y `FightStats` estaban previstos en `and-002`, pero se crearon aquí porque `FightRepository.submit` los necesita.
+6. **`TokenStore`:**
+   - `isLoaded` indica cuándo se leyó DataStore (para `ops-001`, `GSI-06`).
+   - `clearIfCurrent(token)` solo borra el token que recibió el `401`, para que una respuesta tardía no borre un token nuevo.
+   - Después del primer `clear`, el `DEBUG_TOKEN` ya no se vuelve a usar. Así un token de prueba inválido no regresa tras un `401` (CA-4).
+7. **`RetrofitClient.create` recibe el interceptor** en lugar de crear `AuthInterceptor`, para poder probar la capa de red sin Android.
+8. **Regla de R8** para `entities/dto/**`: Gson llena los DTO por reflexión. Hoy la optimización está apagada, pero así no se rompe si se activa.
+9. **Entorno local (no cambia el repositorio):** en esta máquina, Gradle eligió como JDK 25 el JRE de la extensión de Java de VS Code, que no trae `jlink`, y la compilación falló en `JdkImageTransform`. Se resuelve con `-Porg.gradle.java.installations.auto-detect=false`, que hace que Gradle descargue un JDK 25 completo. En Android Studio y en el CI no pasa.
+
+### Verificación (2026-12-06)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| CA-1 | ✅ | `./gradlew assembleDebug testDebugUnitTest` en verde; no quedan versiones escritas en `app/build.gradle.kts`. |
+| CA-3 (endpoints públicos), CA-4 (mapeo), CA-5 | ✅ | Prueba temporal en la JVM contra `https://fightec-api.onrender.com` (no se subió): `GET /health` → `Success` con los tres checks; `GET /ranking` → `Success` con `avatarUrl: null` sin error; `GET /users/me` con un token inválido y `GET /fights/me` sin token → `Unauthorized`; `GET /ranking?limit=0` → `HttpError(422, null)`; un host inexistente → `NetworkError`. |
+| CA-2, CA-4 (token borrado), CA-6 | ⏳ | Manual en dispositivo con `fightec.debugToken` en `local.properties`. |
 
 ## 10. Historial de revisiones
 
