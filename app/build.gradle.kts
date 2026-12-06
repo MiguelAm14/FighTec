@@ -87,6 +87,7 @@ dependencies {
 
     // Offline cache (and-004)
     implementation(libs.androidx.room3.runtime)
+    implementation(libs.androidx.sqlite.framework)
     ksp(libs.androidx.room3.compiler)
 
     // Google Sign-In (ops-001)
