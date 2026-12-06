@@ -178,7 +178,7 @@ Persona 2:                    2.1 Git ─▶ 2.2 README y contrato ─▶ 2.3 Tr
 ```
 
 - **Persona 1 no depende de Persona 2**, salvo para aprobar sus PR (nadie aprueba los propios). Si Persona 2 no está disponible, pide la aprobación a otro integrante.
-- **Un PR por spec**, cada rama desde `main` actualizado.
+- **Un PR por spec**, cada rama desde `main` actualizado. **Excepción:** `ops-002` va en el PR de `be-008` (rama `docs/backend-handoff`), porque los dos son solo configuración y documentos. Así Persona 2 abre 3 PRs en lugar de 4.
 - **Specs ligeras:** por el tiempo, cada spec ocupa una página (objetivo, requisitos con etiqueta, criterios de aceptación). Se aprueba con un comentario en el PR y no en un PR aparte.
 - **Los fallos que encuentre Persona 2 en QA** los corrige Persona 1.
 

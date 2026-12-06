@@ -6,7 +6,7 @@
 | **Etiqueta** | `HANDOFF` |
 | **Responsable** | Persona 2 |
 | **Revisor** | Persona 1 |
-| **Rama** | `docs/backend-handoff` |
+| **Rama** | `docs/backend-handoff` (también lleva `ops-002`) |
 | **Rúbrica** | API Cloud & Swagger (15): la entrega documenta la URL pública, Swagger y el usuario de prueba |
 | **Relacionado** | `FighTec.pdf` (Persona A, punto 9) · `API_CONTRACT.md` (todo) · `backend/README.md` §6 y §8 · `docs/PLAN.md` 2.2 y §5 |
 
