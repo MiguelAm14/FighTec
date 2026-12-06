@@ -1,10 +1,20 @@
 package com.example.fightec.viewmodels
 
+import androidx.annotation.VisibleForTesting
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.fightec.appContainer
 import com.example.fightec.entities.AttackType
+import com.example.fightec.entities.FightResult
+import com.example.fightec.entities.FightStats
 import com.example.fightec.entities.Fighter
 import com.example.fightec.entities.Winner
+import com.example.fightec.repositories.FightSubmitter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,9 +26,25 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-class FightViewModel : ViewModel() {
+class FightViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val submitter: FightSubmitter,
+    private val random: Random = Random.Default,
+    private val clockMillis: () -> Long = { System.nanoTime() / 1_000_000 }
+) : ViewModel() {
+
+    // Navigation arguments of the fight route (and-002, COUNT-05).
+    private val playerCharId: Int = checkNotNull(savedStateHandle["playerId"])
+    private val enemyCharId: Int = checkNotNull(savedStateHandle["enemyId"])
+    private val arenaId: Int = checkNotNull(savedStateHandle["arenaId"])
 
     companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer { FightViewModel(createSavedStateHandle(), appContainer().fightRepository) }
+        }
+
+        const val MAX_DURATION_SEC = 3600
+
         const val WORLD_WIDTH = 800f
         const val FIGHTER_WIDTH = 100f
         const val MAX_X = WORLD_WIDTH - FIGHTER_WIDTH
@@ -63,6 +89,13 @@ class FightViewModel : ViewModel() {
     private val _shake = MutableStateFlow(0)      // frames restantes de sacudida
     val shake = _shake.asStateFlow()
 
+    /** The player's counters for the fight in progress (COUNT-01 and COUNT-02). */
+    private val _stats = MutableStateFlow(FightStats())
+    val stats = _stats.asStateFlow()
+
+    private var startedAtMillis: Long? = null
+    private var submitted = false
+
     private var moveDirection = 0
     private var blockHeld = false
     private var enemyBlockFrames = 0
@@ -82,16 +115,26 @@ class FightViewModel : ViewModel() {
 
     fun special() {
         if (_winner.value != null) return
-        _player.update {
-            if (it.isAttacking || it.isHurt || blockHeld || it.energy < MAX_ENERGY) it
-            else it.startAttack(AttackType.SPECIAL).copy(energy = 0)
-        }
+        val current = _player.value
+        if (current.isAttacking || current.isHurt || blockHeld || current.energy < MAX_ENERGY) return
+        _player.value = current.startAttack(AttackType.SPECIAL).copy(energy = 0)
+        count(AttackType.SPECIAL)
     }
 
     private fun playerAttack(type: AttackType) {
         if (_winner.value != null) return
-        _player.update {
-            if (it.isAttacking || it.isHurt || blockHeld) it else it.startAttack(type)
+        val current = _player.value
+        if (current.isAttacking || current.isHurt || blockHeld) return
+        _player.value = current.startAttack(type)
+        count(type)
+    }
+
+    /** Counts attacks that actually start, not button taps (contract §9: thrown, not landed). */
+    private fun count(type: AttackType) = _stats.update {
+        when (type) {
+            AttackType.PUNCH -> it.copy(punches = it.punches + 1)
+            AttackType.KICK -> it.copy(kicks = it.kicks + 1)
+            AttackType.SPECIAL -> it.copy(specials = it.specials + 1)
         }
     }
 
@@ -105,10 +148,14 @@ class FightViewModel : ViewModel() {
         _shake.value = 0
         enemyBlockFrames = 0
         pendingShake = false
+        _stats.value = FightStats()
+        startedAtMillis = null
+        submitted = false
     }
 
     fun startFight() {
         if (loopJob?.isActive == true) return
+        markStart()
         loopJob = viewModelScope.launch {
             while (isActive) {
                 tick()
@@ -117,7 +164,14 @@ class FightViewModel : ViewModel() {
         }
     }
 
-    private fun tick() {
+    private fun markStart() {
+        if (startedAtMillis == null) startedAtMillis = clockMillis()
+    }
+
+    /** One frame of the game. Internal so tests can step the fight without the real-time loop. */
+    @VisibleForTesting
+    internal fun tick() {
+        markStart()
         var p = _player.value
         var e = _enemy.value
         val over = _winner.value != null
@@ -134,11 +188,11 @@ class FightViewModel : ViewModel() {
             val dist = abs(p.x - e.x)
             if (dist > AttackType.PUNCH.range * 0.8f) {
                 enemyDir = if (p.x > e.x) 1 else -1
-                if (e.y == 0f && Random.nextFloat() < ENEMY_JUMP_CHANCE) {
+                if (e.y == 0f && random.nextFloat() < ENEMY_JUMP_CHANCE) {
                     e = e.copy(vy = JUMP_SPEED)
                 }
             } else {
-                val r = Random.nextFloat()
+                val r = random.nextFloat()
                 if (e.y == 0f && p.isAttacking && r < ENEMY_DODGE_CHANCE) {
                     e = e.copy(vy = JUMP_SPEED)
                 } else if (e.y == 0f && p.isAttacking && r < ENEMY_DODGE_CHANCE + ENEMY_BLOCK_CHANCE) {
@@ -146,7 +200,7 @@ class FightViewModel : ViewModel() {
                 } else if (e.cooldown == 0) {
                     val type = when {
                         e.energy >= MAX_ENERGY -> AttackType.SPECIAL
-                        Random.nextFloat() < ENEMY_KICK_CHANCE -> AttackType.KICK
+                        random.nextFloat() < ENEMY_KICK_CHANCE -> AttackType.KICK
                         else -> AttackType.PUNCH
                     }
                     val extraWait = if (type == AttackType.PUNCH) 0 else 20
@@ -167,7 +221,11 @@ class FightViewModel : ViewModel() {
         if (!over) {
             val (p1, e1) = landHit(p, e, 1f)
             p = p1; e = e1
+            val enemyAlreadyLanded = e.hitLanded
             val (e2, p2) = landHit(e, p, ENEMY_DAMAGE_MULT)
+            if (p.isBlocking && !enemyAlreadyLanded && e2.hitLanded) {
+                _stats.update { it.copy(blocks = it.blocks + 1) }
+            }
             e = e2; p = p2
 
             if (e.hp == 0) _winner.value = Winner.PLAYER
@@ -184,6 +242,26 @@ class FightViewModel : ViewModel() {
 
         _player.value = p
         _enemy.value = e
+
+        _winner.value?.let { submitOnce(it, p) }
+    }
+
+    /** The loop keeps running for the victory pose, so the flag guarantees a single send (COUNT-06). */
+    private fun submitOnce(winner: Winner, player: Fighter) {
+        if (submitted) return
+        submitted = true
+        val elapsedMillis = clockMillis() - (startedAtMillis ?: clockMillis())
+        submitter.submit(
+            FightResult(
+                playerCharId = playerCharId,
+                enemyCharId = enemyCharId,
+                arenaId = arenaId,
+                playerWon = winner == Winner.PLAYER,
+                durationSec = (elapsedMillis / 1000.0).roundToInt().coerceIn(0, MAX_DURATION_SEC),
+                hpLeft = player.hp.coerceIn(0, 100),
+                stats = _stats.value
+            )
+        )
     }
 
     /** Devuelve (atacante, defensor) actualizados si el golpe conecta. */

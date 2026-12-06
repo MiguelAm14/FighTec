@@ -37,7 +37,7 @@ fun FightArenaScreen(
     enemyChar: CharacterInfo,
     arena: ArenaInfo,
     onFightEnd: (playerWon: Boolean) -> Unit,
-    vm: FightViewModel = viewModel()
+    vm: FightViewModel = viewModel(factory = FightViewModel.Factory)
 ) {
     val player by vm.player.collectAsState()
     val enemy by vm.enemy.collectAsState()
