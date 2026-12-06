@@ -18,7 +18,7 @@
 | RabbitMQ (CloudAMQP) + consumidor | ✅ | `/health` → `rabbitmq: ok` |
 | MongoDB Atlas (`fight_details`) | ✅ | `/health` → `mongo: ok` (2026-12-06; el 2026-12-05 respondía `error`) |
 | Despliegue en Render + deploy continuo | ✅ | Servicio arriba |
-| Entrega: URL pública y usuario de prueba | ⚠️ | La URL y el script del usuario de prueba existen, pero la URL no está en el contrato ni en el README (lo cubre 2.2). La colección de Postman se reemplazó por la actualización de los documentos |
+| Entrega: URL pública y usuario de prueba | ⚠️ | La URL y el script del usuario de prueba existen, pero la URL no está en el contrato ni en el README (lo cubre 2.2). No se hace colección de pruebas externa: Swagger la reemplaza |
 
 ### Android (Persona B del PDF): código de Persona 1 terminado, sin fusionar
 
@@ -125,7 +125,7 @@ Los dos: entradas en `docs/PROMPTS.md` al terminar cada tarea (Vibecoding +3), y
 
 **2.2 Entrega del backend — `be-008`**
 1. README raíz: qué es FighTec, arquitectura en breve, enlaces (API, Swagger, `/health`, APK de Releases, contrato y specs), cómo correr la app y el backend, y cómo obtener un usuario de prueba. **Sin tokens.**
-2. Quitar de `be-007` y de `backend/README.md` las menciones a la colección de Postman: para probar protegidos se usa Swagger.
+2. Quitar de `be-007` y de `backend/README.md` las menciones a una colección de pruebas externa: para probar protegidos se usa Swagger.
 3. Contrato v1.0.2: URL de producción, estado *Aprobado* y cierre de los puntos de §9 con las decisiones de la §5 de este plan.
 
 **2.3 Traducciones y selector de idioma — `and-005`**

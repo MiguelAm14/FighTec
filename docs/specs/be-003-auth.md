@@ -36,7 +36,7 @@ La app Android obtiene un `idToken` de Google (Persona C) y lo cambia por un tok
 | `AUTH-05` | `GET /users/me` devuelve el `User` del contrato: camelCase y `createdAt` en UTC con `Z`. |
 | `AUTH-06` | Swagger muestra el botón **Authorize** (esquema Bearer) y el candado en los endpoints protegidos. Cada endpoint documenta sus respuestas `200`, `401` y `422`/`503` según corresponda. |
 | `AUTH-07` | **Configuración:** en producción, `JWT_SECRET` (al menos 32 caracteres) y `GOOGLE_CLIENT_ID` son obligatorios, y la app no arranca sin ellos. En desarrollo, si falta `JWT_SECRET`, se usa un secreto fijo de desarrollo y se registra una advertencia al arrancar. |
-| `AUTH-08` | `scripts/create_test_user.py --email <correo> --name <nombre>` crea el usuario (o lo reutiliza) en la BD de `DATABASE_URL` e imprime un token válido para usar en Swagger, Postman o la app. |
+| `AUTH-08` | `scripts/create_test_user.py --email <correo> --name <nombre>` crea el usuario (o lo reutiliza) en la BD de `DATABASE_URL` e imprime un token válido para usar en Swagger o en la app. |
 
 ## 4. Diseño
 

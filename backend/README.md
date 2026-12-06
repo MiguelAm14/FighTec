@@ -133,7 +133,7 @@ Los endpoints con candado necesitan un token. Sin Google Sign-In, créalo con el
 python scripts/create_test_user.py --email alumno.prueba@escuela.edu.mx --name "Alumno Prueba"
 ```
 
-- Imprime el `id` del usuario y un **token válido 7 días**. En Swagger, pulsa **Authorize** y pega el token (sin escribir `Bearer`). En Postman, usa *Auth → Bearer Token*.
+- Imprime el `id` del usuario y un **token válido 7 días**. En Swagger, pulsa **Authorize** y pega el token (sin escribir `Bearer`).
 - Volver a ejecutarlo con el mismo correo reutiliza el usuario y genera otro token.
 - El token solo sirve en un servidor con el **mismo `JWT_SECRET`**. Para la API en Render, ver §8.5.
 - El token es una credencial: no lo subas al repositorio ni lo pegues en `docs/PROMPTS.md`.

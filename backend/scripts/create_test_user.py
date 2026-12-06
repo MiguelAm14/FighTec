@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
         create_test_user(args.email, args.name, settings), loop_factory=asyncio.SelectorEventLoop
     )
     print(f"Usuario de prueba: id={user_id} email={args.email}")
-    print(f"Token (válido {settings.jwt_expire_minutes // 1440} días; úsalo en Authorize de Swagger o en Postman):")
+    print(f"Token (válido {settings.jwt_expire_minutes // 1440} días; úsalo en Authorize de Swagger):")
     print(token)
     if settings.uses_dev_jwt_secret:
         print("Aviso: firmado con el secreto de desarrollo; solo sirve en servidores sin JWT_SECRET.", file=sys.stderr)
