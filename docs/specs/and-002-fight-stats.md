@@ -6,7 +6,7 @@
 | **Etiqueta** | `COUNT` |
 | **Responsable** | Persona 1 (código) · Persona 2 (pruebas unitarias, §7) |
 | **Revisor** | Persona 2 (código) · Persona 1 (pruebas) |
-| **Rama** | `feature/fight-stats` · pruebas: `test/fight-stats` |
+| **Rama** | `feature/fight-stats` · pruebas: `feature/android-i18n` (el PR de `and-005`) |
 | **Rúbrica** | Problema real en la UI (15): cada pelea queda guardada en la nube · CI/CD (+3): pruebas que corre el CI |
 | **Relacionado** | `API_CONTRACT.md` §5.4, §6, §9 (punto 1) · `and-001` (`FightRepository`, `applicationScope`) · `and-004` (peleas pendientes) · `docs/PLAN.md` 1.3 y 2.4 |
 
@@ -146,3 +146,4 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | v0.1 | 2026-12-05 | Persona 1 (con Claude Code) | Borrador inicial. |
+| v0.2 | 2026-12-06 | Persona 2 (con Claude Code) | Las pruebas unitarias (§7) van en la rama y el PR de `and-005`, en lugar de `test/fight-stats`. Los requisitos no cambian. |

@@ -35,7 +35,7 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 | [`and-002-fight-stats.md`](and-002-fight-stats.md) | `COUNT` | Persona 1 · Persona 2 (pruebas) | Implementada | `feature/fight-stats` |
 | [`and-003-screens.md`](and-003-screens.md) | `SCREENS` | Persona 1 | Implementada | `feature/android-screens` |
 | [`and-004-room.md`](and-004-room.md) | `ROOM` | Persona 1 | Implementada | `feature/android-room` |
-| [`and-005-i18n.md`](and-005-i18n.md) | `I18N` | Persona 2 | Borrador | `feature/android-i18n` |
+| [`and-005-i18n.md`](and-005-i18n.md) | `I18N` | Persona 2 | Aprobada | `feature/android-i18n` |
 | [`and-006-arenas.md`](and-006-arenas.md) | `ARENA` | Persona 1 | Implementada | `feature/android-arenas` |
 | [`and-007-retro-menu.md`](and-007-retro-menu.md) | `MENU` | Persona 1 | Implementada | `feature/android-arenas` |
 | [`ops-001-google-sign-in.md`](ops-001-google-sign-in.md) | `GSI` | Persona 1 | Implementada | `feature/google-login` |
