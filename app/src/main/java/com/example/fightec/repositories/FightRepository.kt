@@ -94,7 +94,9 @@ class FightRepository(
      */
     suspend fun flushPending(): Int = flushLock.withLock {
         var sent = 0
+        val startedIn = session
         for (row in dao.pendingOldestFirst()) {
+            if (startedIn != session) break
             val response = send(row.toFightResult())
             if (response is ApiResult.Success) {
                 dao.deletePending(row.localId)
@@ -108,6 +110,13 @@ class FightRepository(
             }
         }
         sent
+    }
+
+    /** Deletes the signed-in user's history and pending fights (ROOM-09). */
+    suspend fun clearLocal() = localLock.withLock {
+        session++
+        dao.clearAll()
+        _lastSubmission.value = SubmissionState.IDLE
     }
 
     /** GET /fights/me. On success it replaces the cached history. */

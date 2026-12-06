@@ -3,6 +3,7 @@ package com.example.fightec.services
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +35,7 @@ class TokenStore(
 ) {
     private val dataStore = context.applicationContext.authDataStore
     private val tokenKey = stringPreferencesKey("jwt")
+    private val lastUserKey = intPreferencesKey("last_user_id")
 
     @Volatile
     private var fallbackToken: String? = debugToken.ifBlank { null }
@@ -58,6 +60,17 @@ class TokenStore(
     suspend fun save(token: String) = withContext(NonCancellable) {
         dataStore.edit { it[tokenKey] = token }
         _token.value = token
+    }
+
+    /** Remembers who signed in. True if it is someone other than the previous time. */
+    suspend fun rememberUser(userId: Int): Boolean {
+        var changed = false
+        dataStore.edit {
+            val previous = it[lastUserKey]
+            changed = previous != null && previous != userId
+            it[lastUserKey] = userId
+        }
+        return changed
     }
 
     suspend fun clear() = withContext(NonCancellable) {

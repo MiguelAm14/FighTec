@@ -24,7 +24,8 @@ sealed interface SignInResult {
 class AuthRepository(
     private val api: ApiService,
     private val tokenStore: TokenStore,
-    private val google: GoogleSignInClient
+    private val google: GoogleSignInClient,
+    private val fights: FightRepository
 ) {
     /** null when there is no session. */
     val token: StateFlow<String?> = tokenStore.token
@@ -49,11 +50,19 @@ class AuthRepository(
     /** Exchanges a Google idToken for the backend JWT and saves it (contract §5.1). */
     private suspend fun loginWithGoogle(idToken: String): ApiResult<User> {
         val result = safeApiCall { api.loginWithGoogle(GoogleLoginRequest(idToken)) }
-        if (result is ApiResult.Success) tokenStore.save(result.data.token)
+        if (result is ApiResult.Success) {
+            // A session can also end with an expired token, which keeps the pending fights.
+            // Someone else must not see them or send them as their own (and-004, ROOM-09).
+            if (tokenStore.rememberUser(result.data.user.id)) fights.clearLocal()
+            tokenStore.save(result.data.token)
+        }
         return result.map { it.user.toUser() }
     }
 
     suspend fun logout() {
+        // One last try to send the pending fights, then they go with the history (ROOM-09).
+        fights.flushPending()
+        fights.clearLocal()
         // The token goes last: clearing it sends the app to the login screen (GSI-07).
         google.clearState()
         tokenStore.clear()
