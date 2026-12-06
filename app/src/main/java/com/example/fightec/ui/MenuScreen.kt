@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,7 +68,8 @@ fun MenuScreen(
         TitleFighter(fighters[0], facingRight = true, Modifier.align(Alignment.BottomStart))
         TitleFighter(fighters[1], facingRight = false, Modifier.align(Alignment.BottomEnd))
 
-        LanguageSwitch(Modifier.align(Alignment.TopEnd).padding(12.dp))
+        // Below the system bars, so the buttons do not sit on the status icons
+        LanguageSwitch(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(12.dp))
 
         Column(
             Modifier.align(Alignment.TopCenter).padding(top = 28.dp),
