@@ -38,7 +38,7 @@ class AppContainer(context: Context) {
     val authRepository =
         AuthRepository(api, tokenStore, GoogleSignInClient(context, BuildConfig.WEB_CLIENT_ID))
     val userRepository = UserRepository(api)
-    val fightRepository = FightRepository(api, applicationScope)
+    val fightRepository = FightRepository(api, database.fightDao(), applicationScope)
     val rankingRepository = RankingRepository(api, database.rankingDao())
 }
 
