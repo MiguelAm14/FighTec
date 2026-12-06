@@ -9,7 +9,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 3. **Prompt literal** si es corto. Si es largo, un **resumen fiel**, indicando cuál de los dos es.
 4. **Siempre registrar las correcciones humanas**: qué estaba mal o incompleto en la salida de la IA y qué decidió la persona.
 5. **Nunca pegar secretos** (tokens, `DATABASE_URL`, contraseñas).
-6. Cada persona escribe **solo en su sección**, con su prefijo de ID (`A-`, `B-`, `C-`). Así no hay conflictos de merge ni IDs repetidos.
+6. Cada persona escribe **solo en su sección**, con su prefijo de ID (`A-`, `P1-`, `P2-`). Así no hay conflictos de merge ni IDs repetidos. Desde el plan de cierre ([`PLAN.md`](PLAN.md)), las secciones de Persona B y Persona C pasan a ser las de Persona 1 y Persona 2.
 
 ## Formato de cada registro
 
@@ -410,15 +410,57 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 
 ---
 
-## Persona B — App Android (arquitectura, red y Room)
+## Persona 1 — Arquitectura Android, login, pantallas y Room
 
 | ID | Fecha | Herramienta | Tema | Spec / rama |
 |---|---|---|---|---|
-| | | | | |
+| P1-001 | 2026-12-05 | Claude Code (Claude Opus 5.5) | Estado del proyecto, plan de cierre para dos personas y specs del trabajo restante | `docs/remaining-plan` |
+
+### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
+- **Objetivo:** saber qué falta del proyecto según `FighTec.pdf`, encontrar lo que el PDF no menciona, y repartir el trabajo restante entre dos personas: lo más importante para Persona 1, sin esperar a Persona 2, y lo más sencillo para Persona 2.
+- **Técnica de prompting:**
+  - El PDF del proyecto como contexto, más una revisión del repositorio, el historial de Git, la protección de `main` y la API desplegada.
+  - Preguntas de aclaración con opciones antes de escribir el plan (roles, fecha límite, estado de Google Cloud, dónde documentar).
+  - Iteración por rondas: el plan se ajustó cuatro veces con correcciones de la persona.
+  - Verificación en la documentación oficial (Context7) de la API de idiomas por app, Credential Manager y Room antes de escribir los pasos.
+  - La plantilla de specs y `be-004` como ejemplo de formato.
+- **Prompt:**
+  1. (Resumen fiel) Revisar el estado del proyecto contra `FighTec.pdf`, documentar lo que falta con pasos concretos, sugerir lo que falta además del PDF y proponer otro reparto para dos personas, con lo importante para Persona 1 y lo sencillo para Persona 2. Hacer todas las preguntas necesarias.
+  2. (Literal) "tmb puedes crear los specs?"
+- **Resultado:**
+  - `docs/PLAN.md`: estado actual, 10 faltantes fuera del PDF (cada uno con la tarea que lo cubre), reparto, pasos, decisiones del equipo, orden de trabajo y recortes.
+  - Ocho specs en *Borrador*: `and-001` a `and-004` y `ops-001` (Persona 1); `and-005`, `ops-002` y `be-008` (Persona 2). El índice de specs, actualizado.
+  - Las specs de Persona 2 se trabajaron junto con Persona 2, en la misma computadora: su commit tiene a Persona 2 como autor y a Persona 1 y Claude como coautores.
+  - Hallazgos al revisar el repositorio y la API: MongoDB responde `error` en `/health` de producción; `.idea/` sigue versionada; `CLAUDE.md` se menciona pero no existe; falta la colección de Postman.
+- **Correcciones humanas:**
+  - La IA asumió que quien pedía el plan era Persona A, la del backend. Es otra persona: el plan dejó de presentarla como autora del backend.
+  - La presentación (diapositivas, guion, video y vestimenta) salió del reparto.
+  - Se quitaron el calendario por días y la tarea de cerrar los pendientes del backend.
+  - Persona 2 trabaja **después** de que Persona 1 termine, y no en paralelo como proponía la IA. Eso eliminó las reglas para evitar conflictos.
+  - Las traducciones incluyen un selector de idioma dentro del juego.
+  - Se quitó el paso de configurar `git config` para Persona 2.
+  - La persona preguntó si los faltantes fuera del PDF estaban en el reparto. Uno no lo estaba (despertar la API antes de probar): se asignó y la lista pasó a ser una tabla con la tarea que cubre cada punto.
+- **Correcciones de la IA:**
+  - Al escribir `and-002` encontró que el ViewModel de la pelea se destruye al navegar a la victoria (`popUpTo("select")`): el envío habría quedado cancelado. Pasó a un *scope* de la aplicación, y se corrigió el paso del plan que decía "detener el bucle".
+  - La guía oficial usa hoy Room 3 (`androidx.room3`): las specs piden fijar versiones vigentes en lugar de números.
+  - El selector de idioma exige `AppCompatActivity` en Android 12 o menor, y eso exige un tema `Theme.AppCompat`: con el tema actual, la app se cerraría al iniciar. Quedó en `and-005`.
+  - `LoginUiState` guardaba un recurso de texto; pasó a un motivo (`LoginError`) para que `and-005` traduzca sin tocar el ViewModel.
+  - Se advirtió que un secreto se pegó en el chat por error, y se recomendó regenerarlo.
+- **Decisiones propias de la IA, a validar:**
+  - Gson, inyección manual (`AppContainer`) y sin WorkManager, para reducir configuración.
+  - `setFilterByAuthorizedAccounts(false)` en el login, para que la primera vez no falle con `NoCredentialException`.
+  - Las peleas pendientes se guardan también ante `401`, y se borran al cerrar sesión.
+  - La demo usa un APK compilado por Persona 1; el *keystore* compartido queda fuera de alcance.
+- **Lecciones:**
+  - Probar la API desplegada encontró una falla (MongoDB) que la documentación daba por resuelta.
+  - Preguntar por los roles antes de planear habría evitado la primera corrección.
+  - Leer la navegación antes de escribir la spec reveló un error que se habría visto recién en la demo.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---
 
-## Persona C — Google, Git, CI/CD, IA y presentación
+## Persona 2 — Git, entregables, traducciones y pruebas
 
 | ID | Fecha | Herramienta | Tema | Spec / rama |
 |---|---|---|---|---|
