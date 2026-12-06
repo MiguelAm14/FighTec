@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,9 +63,11 @@ fun FightArenaScreen(
                 .fillMaxSize()
                 .graphicsLayer(translationX = shakeOffset, translationY = shakeOffset / 2)
         ) {
+            // Pixel art at 320x144: scaled up without smoothing, like the sprites (ARENA-02)
             Image(
-                painter = painterResource(arena.image),
+                bitmap = ImageBitmap.imageResource(arena.image),
                 contentDescription = null,
+                filterQuality = FilterQuality.None,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
