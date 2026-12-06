@@ -3,8 +3,11 @@
 > **Estado:** propuesta v0.2 (2026-12-05). Reemplaza el reparto de tres personas de `FighTec.pdf` para lo que queda.
 > **Persona 1:** lo principal de Android (arquitectura, login, resultado de la pelea, pantallas y Room). **Persona 2:** tareas acotadas que se hacen **después** de que Persona 1 termine.
 > **Fuera de este reparto:** los pendientes del backend y la presentación (diapositivas, guion, video de respaldo y vestimenta).
+> **Avance:** el código de Persona 1 está terminado, en PR pendientes de fusionar; ver §8.
 
 ## 1. Dónde estamos
+
+*Actualizado el 2026-12-05, al cerrar el trabajo de Persona 1.*
 
 ### Backend (Persona A del PDF): terminado, con pendientes fuera de este reparto
 
@@ -17,21 +20,21 @@
 | Despliegue en Render + deploy continuo | ✅ | Servicio arriba |
 | Entrega: URL, usuario de prueba, **colección de Postman** | ⚠️ | Falta la colección; la URL no está en el contrato (lo cubre 2.2) |
 
-### Android (Persona B del PDF): casi todo pendiente
+### Android (Persona B del PDF): código de Persona 1 terminado, sin fusionar
 
-Existe el juego (menú, selección, pelea, victoria). `ApiService` y `FighterRepository` son clases vacías. **No hay** Retrofit, Room, DataStore, permiso `INTERNET`, login, pantallas de Ranking, Historial y Perfil, ni contadores de golpes. Todos los textos están escritos directo en los Composables y `strings.xml` solo tiene `app_name`.
+Además del juego (menú, selección, pelea, victoria), ya existen la capa de red por capas (Retrofit y DataStore), el login con Google, los contadores y el envío del resultado, las pantallas de Ranking, Historial y Perfil, y la caché con peleas pendientes (Room). Está en PR encadenados, todavía sin fusionar (§8). **Falta:** que el login con Google funcione, las pruebas unitarias y las traducciones: los textos siguen escritos directo en los Composables y `strings.xml` solo tiene `app_name`.
 
 ### Google, Git, CI/CD e IA (Persona C del PDF)
 
 | Entregable | Estado |
 |---|---|
-| Web Client ID y Android Client ID | ✅ (el backend ya valida tokens: responde 401, no 503) |
-| Login en la app (Credential Manager, `LoginScreen`, DataStore) | ❌ |
+| Web Client ID y Android Client ID | ⚠️ El Web Client ID está en la app y el backend valida tokens (401, no 503). Falta revisar el Android Client ID (§8) |
+| Login en la app (Credential Manager, `LoginScreen`, DataStore) | ⚠️ Código listo (`ops-001`); Google responde `[28444]` (§8) |
 | Protección de `main` (PR + 1 aprobación + CI obligatorio) | ✅ |
 | Quitar `.idea/` del repositorio | ❌ (13 archivos versionados) |
 | CI: Android (`assembleDebug` + pruebas) y backend (`pytest`) | ✅ en `ci.yml` (el PDF pedía `android.yml`; un solo archivo con dos trabajos cumple igual) |
 | Traducciones (necesarias para el +3 completo de CI/CD) | ❌ |
-| `docs/PROMPTS.md` | ⚠️ Solo tiene entradas de Persona A |
+| `docs/PROMPTS.md` | ⚠️ Entradas de Persona A y Persona 1; faltan las de Persona 2 |
 
 ## 2. Qué falta además de lo que dice el PDF
 
@@ -139,7 +142,7 @@ Los dos: entradas en `docs/PROMPTS.md` al terminar cada tarea (Vibecoding +3), y
 5. Probar: cambiar el idioma en el menú, cerrar la app y abrirla de nuevo (el idioma se mantiene). Probarlo en un emulador con Android 12 o menor y en otro con Android 13 o mayor.
 
 **2.4 Pruebas de los contadores**
-1. En `app/src/test/`, 3–4 pruebas de `FightViewModel` con un `FightRepository` falso:
+1. En `app/src/test/`, 3–4 pruebas de `FightViewModel` con un `FightSubmitter` falso (basta una lambda):
    - lanzar un golpe incrementa `punches`;
    - el especial solo cuenta cuando la energía está llena;
    - un golpe recibido mientras se bloquea incrementa `blocks`;
@@ -190,3 +193,53 @@ En este orden, de lo primero que se sacrifica a lo último:
 5. Tag y release `v1.0.0`.
 
 **No se recortan:** capa de red por capas, Google Sign-In, envío del resultado, Ranking e Historial, traducciones con selector de idioma, y entradas en `PROMPTS.md`.
+
+## 8. Cierre de Persona 1 (2026-12-05)
+
+Las cinco specs de Persona 1 están **Implementadas**. Ninguna pasa todavía a *Verificada*: faltan las fusiones y los criterios que dependen del login con Google. No se aplicó ningún recorte de la §7.
+
+### 8.1 Entregas y orden de fusión
+
+| Orden | Spec | PR | Rama | Sale de |
+|---|---|---|---|---|
+| 1 | `and-001-network` | #10 | `feature/android-network` | `main` |
+| 2 | `ops-001-google-sign-in` | #11 | `feature/google-login` | la de #10 |
+| 3 | `and-002-fight-stats` | #12 | `feature/fight-stats` | la de #11 |
+| 4 | `and-003-screens` | #13 | `feature/android-screens` | la de #12 |
+| 5 | `and-004-room` y este cierre | el siguiente | `feature/android-room` | la de #13 |
+
+Los PR están encadenados porque cada uno necesita el anterior. Para fusionarlos:
+1. Fusionar solo el PR cuya base sea `main`, con **Create a merge commit**. Al borrarse su rama, GitHub cambia solo la base del siguiente a `main`.
+2. Cambiar la base no dispara el CI: **cerrar y volver a abrir** ese PR para que corran "Android build" y "Backend tests".
+3. Aprobar **después** del cambio de base, porque la aprobación anterior se descarta.
+4. Repetir con el siguiente.
+
+### 8.2 Qué falta de lo de Persona 1
+
+| Pendiente | Criterios | Qué hace falta |
+|---|---|---|
+| Aprobar y fusionar los cinco PR | — | Revisión de Persona 2 u otro integrante (§8.1) |
+| El login con Google responde `[28444]` | `ops-001` CA-1, CA-2 (con sesión) y CA-3 (cancelar y modo avión) | En Google Cloud, en el mismo proyecto que el Web Client ID: un Android Client ID con el paquete `com.example.fightec` y el SHA-1 del equipo que compila (`./gradlew signingReport`), y revisar la pantalla de consentimiento (usuarios de prueba o publicada) |
+| Recorrido contra Render con una sesión real | `and-001` CA-3, `and-002` CA-6, `and-003` CA-7, `and-004` CA-1 a CA-6 | Depende del login |
+| Cambio de cuenta con dos cuentas de Google | `and-004` nota 9 | Depende del login |
+| Teléfono físico | `ops-001` CA-1; el resto solo se probó en emulador | Depende del login |
+| Revisar las entradas de IA | `PROMPTS.md`, P1-001 a P1-006 | Persona 1 marca su revisión y valida las decisiones propias de la IA |
+
+En el emulador no se probaron el ranking vacío ni el mensaje de error del servidor (`and-003`).
+
+### 8.3 Limitaciones conocidas
+
+- Si se pierde la respuesta de un envío que sí llegó, el reenvío duplica la pelea (sin `clientFightId`).
+- Una pelea enviada después queda con la fecha del envío.
+- Perfil no tiene caché, y sin conexión el ranking no marca la fila propia.
+- Cerrar sesión con pendientes y la API dormida puede tardar hasta ~60 s.
+- El APK del CI no puede iniciar sesión con Google (§2, punto 2).
+
+### 8.4 Para Persona 2
+
+Empieza cuando los cinco PR estén en `main` (§3).
+
+- **Pruebas (2.4):** `FightViewModel(savedStateHandle, submitter, random, clockMillis)` recibe un `FightSubmitter`, y `tick()` es `internal`. Los casos están en `and-002` §7.
+- **Traducciones (2.3):** hay textos en `ui/` (incluida `ui/components/`) y en `entities/GameCatalog.kt`. Los más nuevos son los avisos sin conexión, "Pendiente" y los mensajes de envío de la victoria.
+- **Git y entrega (2.1, 2.2):** `.idea/` sigue versionada, no existe `CLAUDE.md` y falta la colección de Postman.
+- **QA (2.5):** sin el login resuelto no se puede completar la lista; confirmar antes con Persona 1.
