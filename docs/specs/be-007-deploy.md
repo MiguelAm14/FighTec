@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Implementada (v0.2) |
+| **Estado** | Verificada (v0.2) |
 | **Etiqueta** | `DEPLOY` |
 | **Responsable** | Persona A |
 | **Revisor** | Persona A (aprobación de la spec) · Persona C (PR: `ci.yml` es su área) · Persona B (PR) |
@@ -128,7 +128,7 @@ PyYAML lee la clave `on:` de un flujo como el booleano `True` (YAML 1.1), y la p
 - [x] `/health/live`, `MIGRATIONS_DATABASE_URL`, `render.yaml`, trabajo `deploy` y sus pruebas (`DEPLOY-01` a `DEPLOY-05`, `DEPLOY-07`)
 - [x] README y contrato (`DEPLOY-06`)
 - [x] Entrada en `docs/PROMPTS.md`, estado de la spec e índice
-- [ ] Primer despliegue, CA-3, CA-4 y CA-5 (necesita las acciones de §9)
+- [x] Primer despliegue, CA-3, CA-4 y CA-5 (necesita las acciones de §9)
 
 **Commits previstos (5):** la spec v0.1, la v0.2, la funcionalidad con sus pruebas y la documentación, el registro (PROMPTS y estado), y los resultados del despliegue.
 
@@ -144,7 +144,7 @@ PyYAML lee la clave `on:` de un flujo como el booleano `True` (YAML 1.1), y la p
 4. **MiguelAm14:** crear el secreto `RENDER_DEPLOY_HOOK_URL` (**Settings → Secrets and variables → Actions**).
 5. **Persona A:** comprobar CA-3 con la siguiente fusión en `main` (o volviendo a ejecutar el último CI de `main`) y CA-5.
 
-**Pendiente de otra área:** C-7 (*keystore* compartido) para que el login de Google funcione en el APK que publica el CI (CA-6).
+**Pendiente de otra área:** C-7 (*keystore* compartido) para que el login de Google funcione en el APK que publica el CI (CA-6). *Actualización 2026-12-06:* el plan de cierre (`docs/PLAN.md`) lo deja fuera de alcance; la demo usa un APK compilado en una máquina con el SHA-1 registrado.
 
 **Hallazgos de la implementación**
 1. **`autoDeployTrigger` y no `autoDeploy`:** la documentación de Render marca `autoDeploy` como obsoleto. Confirma también que `preDeployCommand` es solo para servicios de pago (decisión 5).
@@ -159,8 +159,17 @@ PyYAML lee la clave `on:` de un flujo como el booleano `True` (YAML 1.1), y la p
 |---|---|---|
 | CA-1, CA-2, CA-3 (parte automática) y CA-7 | ✅ | `pytest` sin servicios: **247 en verde** y 32 *skipped*. Con `TEST_DATABASE_URL`, `TEST_MONGODB_URI` y `TEST_RABBITMQ_URL` (Docker): **279 en verde**, 0 *skipped*. |
 | Arranque de `DEPLOY-02` (local) | ✅ | Con PostgreSQL, MongoDB y RabbitMQ locales:<br>• `alembic upgrade head` con `MIGRATIONS_DATABASE_URL` (`postgres://…`, normalizada) aplicó `0001` a una base vacía;<br>• uvicorn arrancó con `--proxy-headers`;<br>• `/health/live` → `200 {"status":"ok"}`;<br>• `/health` → `200` con los tres checks en `ok`;<br>• el log muestra "RabbitMQ conectado".<br>En modo `--sql`, con `DATABASE_URL` de SQLite y `MIGRATIONS_DATABASE_URL` de PostgreSQL, Alembic genera SQL de PostgreSQL. |
-| CA-3 (manual), CA-4, CA-5 | ⏳ | Tras fusionar y crear el servicio (acciones de §9). |
-| CA-6 | ⏳ | Login real desde la app; con el APK del CI depende de C-7. |
+| CA-3 (manual), CA-4, CA-5 | ✅ | Ver "Verificación en producción". |
+| CA-6 | ↪ | Se traslada a `ops-001` CA-1 (login real desde la app, con el usuario en Neon). |
+
+### Verificación en producción (2026-12-06)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| CA-3 | ✅ | El CI de la fusión del PR #8 en `main` (ejecución `47589180314`) pasó `Backend tests`, `Android build` y `Deploy backend to Render`; el paso del *hook* respondió "Despliegue solicitado a Render." En el panel de Render aparece el despliegue nuevo, en *Live*. |
+| CA-4 | ✅ | `https://fightec-api.onrender.com/docs` → `200`; `/health/live` → `200 {"status":"ok"}`; `/health` → `200` con `postgres`, `mongo` y `rabbitmq` en `ok`. El log de Render muestra la migración de Alembic y "RabbitMQ conectado". |
+| CA-5 | ✅ | Con el token del usuario de prueba en Swagger: `POST /fights` → `"queued"`, y la pelea aparece en `GET /fights/me`, `GET /ranking` y `GET /users/me/stats`. |
+| Observación | — | El 2026-12-05, `/health` llegó a responder `degraded` con `mongo: error`; el 2026-12-06 los tres checks están en `ok`. |
 
 ## 10. Historial de revisiones
 
