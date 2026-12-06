@@ -420,6 +420,8 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-004 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Contadores de la pelea y envío del resultado (`and-002`) | `feature/fight-stats` |
 | P1-005 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Pantallas de Ranking, Historial y Perfil (`and-003`) | `feature/android-screens` |
 | P1-006 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Caché y peleas pendientes con Room (`and-004`) y cierre de Persona 1 | `feature/android-room` |
+| P1-007 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Siete escenarios 16 bits, selector con "Al azar" y tamaño de los luchadores (`and-006`) | `feature/android-arenas` |
+| P1-008 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Interfaz estilo 16 bits: menú y demás pantallas (`and-007`) | `feature/android-arenas` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -577,6 +579,87 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Un `422` en el reenvío descarta la pelea.
   - "Reintentar" dentro del aviso de datos guardados.
 - **Lecciones:** guardar sin conexión obliga a decidir de quién es cada dato local cuando cambia la sesión.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-007 · 2026-12-06 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`and-006-arenas`](specs/and-006-arenas.md) / `feature/android-arenas` (sale de `main`).
+- **Objetivo:** cambiar el fondo actual (una foto) a un estilo 16 bits que combine con los luchadores, sumar más escenarios del campus y dejar que el jugador elija uno o lo deje al azar.
+- **Técnica de prompting:**
+  - Iteración visual antes de escribir la spec. Primero se probaron varios estilos retro sobre el fondo actual, y Persona 1 eligió 16 bits. Después se convirtieron las fotos del campus en dos rondas de correcciones, revisando hojas de contacto con los luchadores encima.
+  - Script de Python (Pillow y OpenCV) fuera del repositorio. Expande la foto a 20:9, quita personas, reduce a 32 colores con tramado y dibuja alumnos, mantas y gradas en pixel art.
+  - Con los escenarios aprobados se escribió la spec y luego se implementó, con un commit por grupo de requisitos.
+  - Prueba en un emulador en modo avión con un token de depuración falso: entra al menú sin Google y las peleas quedan como pendientes en Room, donde se revisó el `arenaId`.
+- **Prompt:** (literal) "super, ahora si estan muy bien los 7 escenarios, los puedes implementar al juego? en otra rama y conmigo de autor (MiguelAm14) , y que el jugador pueda elegir el escenario o bien ponerlos al azar, y ponles nombres chidos"
+- **Prompt de seguimiento:** (literal) "aprovechando en la misma rama, la diferencia de tamanio entre personajes se ve muy grande, podemos ajustar los tamanos de los sprites?" y después (literal) "siento que los personajes son muy pequenos, los puedes hacer un poco mas grandes?"
+- **Resultado:**
+  - Siete escenarios de 320×144 en `drawable-nodpi`: Puerta del Tec, Pasillo del 19, Cristal al Atardecer, Turno Nocturno, La Tolvanera, Diamante al Ocaso y Lab 404. Se dibujan sin suavizado.
+  - Selector ◀ ▶ en la pantalla de selección, con "Al azar" como opción inicial.
+  - `GameCatalogTest` con 3 pruebas. CA-1 a CA-5 verificados (detalle en la spec, §9).
+  - `ARENA-06`: los 15 sprites con lienzo cuadrado, sin espacio vacío de sobra y con los pies a la misma altura. Lamia, que salía chica y flotando, quedó de la estatura de los demás. En la pelea se dibujan 1.3 veces más grandes, sin cambiar los golpes. CA-6 verificado en el emulador.
+- **Correcciones humanas** (sobre los escenarios, antes de la spec):
+  - Se descartaron tres fotos: el salón, el estacionamiento y detrás de los salones.
+  - Primera ronda:
+    - Entrada: la multitud y los luchadores parecían estar sobre las paredes.
+    - Pasillo del 19: la expansión había duplicado el edificio.
+    - Cristal: el edificio no es todo de cristal, solo el centro.
+    - Béisbol: el público debía estar en las gradas.
+    - En general faltaba profundidad.
+  - Segunda ronda:
+    - Entrada: quitar a los alumnos detrás de la reja.
+    - Pasillo: unos alumnos parecían flotar o atravesar el árbol.
+    - Cristal: centrar la manta.
+    - Noche: quitar unas ventanas amarillas.
+    - Béisbol: más público en las gradas.
+    - Cómputo: enderezar un pilar.
+  - Ya con los escenarios en el juego, Persona 1 notó que los luchadores se veían de tamaños muy distintos (`ARENA-06`).
+  - Persona 1 pidió ver el emulador en su pantalla y no solo las capturas de la IA.
+  - Con los tamaños ya parejos, Persona 1 los sintió pequeños y pidió agrandarlos.
+- **Correcciones de la IA:**
+  - Las expansiones por costuras rompían letreros y deformaban el cristal. Se cambiaron por zonas protegidas, lotes pequeños y una fachada lateral sintetizada.
+  - Al rellenar huecos grandes salían triángulos; se recortó más arriba, de modo que esas zonas quedan detrás de los botones.
+  - Gradle tomaba el JRE de VS Code, sin `jlink`, y no compilaba. Se usó el JDK 25 de `~/.gradle/jdks`.
+- **Decisiones propias de la IA, a validar:**
+  - Los nombres de los escenarios.
+  - Guardar el arte a 320×144 y escalarlo en pantalla, en lugar de guardarlo a 1920×864.
+  - "Al azar" se resuelve en la navegación, así que la ruta y la API no cambian.
+  - La elección del escenario se guarda con `rememberSaveable` solo dentro de la sesión; no se recuerda al cerrar la app.
+  - "Al azar" no se traduce aquí; queda para `and-005`.
+  - La estatura de cada pose (de 0.80 a 0.97 del cuadro) se ajustó a ojo con una hoja de comparación.
+  - Agrandar solo el dibujo (×1.3) y no `FIGHTER_WIDTH`, para no cambiar los alcances ni los límites de la pelea.
+- **Lecciones:**
+  - Con arte, revisar hojas de contacto con los luchadores y los botones encima evita sorpresas de composición en el juego.
+  - El modo avión con un token falso permite probar la pelea completa sin tocar producción.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-008 · 2026-12-06 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`and-007-retro-menu`](specs/and-007-retro-menu.md) / `feature/android-arenas` (la misma rama de `and-006`, a pedido de Persona 1).
+- **Objetivo:** que el menú de inicio se vea como la pantalla de título de un juego 16 bits.
+- **Técnica de prompting:**
+  - Propuesta corta antes de programar: fondo de escenario, logo pixel, luchadores, botones pixelados y fuente pixel.
+  - Fuente libre descargada del repositorio público de Google Fonts, con su licencia. Se revisó que tuviera los caracteres del español.
+  - Logo generado con Python y revisado en una vista ampliada antes de llevarlo a la app.
+  - Revisión en el emulador que Persona 1 tenía abierto, con capturas del menú en reposo y con un botón presionado.
+- **Prompt:** (literal) "aprovechando que la rama es de features de Ui, puedes tambien mejorar el menu de inicio? que se vea mas de juego y mas estilo 16 bits"
+- **Prompt de seguimiento:** (literal) "se ve genial!! puedes incluir ese mismo estilo en las demas pantallas del juego? y un detalle menor, que los personajes se vean el uno al otro, por que en este ejmplo ven en la misma direccion"
+- **Resultado:**
+  - `Retro.kt` con `PixelFont`, `PixelButton` y `Modifier.scanlines()`, para reutilizar en otras pantallas.
+  - Menú con escenario y luchadores al azar, logo "FIGHTEC" en pixel art, botones que se hunden y un cursor que parpadea junto a JUGAR.
+  - CA-1 a CA-5 verificados (detalle en la spec, §9).
+  - El mismo estilo en login, selección, ranking, historial, perfil, victoria y pelea. CA-6 y CA-7 verificados, salvo el login.
+  - Oswaldo marcado como "mira a la izquierda": ya no pelea de espaldas al rival.
+- **Correcciones humanas:** en el menú, Persona 1 vio a los dos luchadores mirando hacia el mismo lado. La causa era el dato de Oswaldo en el catálogo, que también afectaba la pelea.
+- **Correcciones de la IA:**
+  - La flecha ▶ de la fuente se veía deforme; se cambió por un triángulo dibujado con `Canvas`.
+  - `maxWidth` no se podía leer dentro de `with(LocalDensity.current)` ni dentro de la columna, y la compilación falló dos veces; se leyó antes.
+  - Los controles de la pelea se veían negros y los nombres chocaban con el reloj; se corrigió tras revisar la captura.
+  - En Historial el título quedaba cargado a la derecha; ahora se centra en la pantalla.
+- **Decisiones propias de la IA, a validar:**
+  - La fuente Press Start 2P y la paleta: JUGAR rojo, los demás azules y el subtítulo amarillo.
+  - Escenario y luchadores al azar en cada apertura de la app.
+  - Botones sin efecto *ripple*.
+  - El fondo de cada pantalla: escenario al azar en las listas, el elegido en la selección y el de la pelea en la victoria.
+  - Las barras del rival se vacían hacia la derecha.
+- **Lecciones:** dejar los textos como texto, con una fuente pixel, y no como imágenes mantiene abierta la traducción de `and-005`.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---

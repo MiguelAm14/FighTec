@@ -2,13 +2,11 @@ package com.example.fightec.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,77 +15,112 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.fightec.entities.CharacterInfo
 import com.example.fightec.entities.GameCatalog
 
+/** [onFight] gets the chosen arena's ID, or null for "Al azar" (and-006, ARENA-04). */
 @Composable
 fun CharacterSelectScreen(
-    onFight: (playerId: Int, arenaId: Int) -> Unit,
+    onFight: (playerId: Int, arenaId: Int?) -> Unit,
     onBack: () -> Unit
 ) {
     var selectedId by remember { mutableIntStateOf(GameCatalog.characters.first().id) }
-    var arenaIndex by remember { mutableIntStateOf(0) }
-    val arenas = GameCatalog.arenas
-    val arena = arenas[arenaIndex]
+    // 0 is "Al azar"; n is GameCatalog.arenas[n - 1]. Saveable, so it survives the fight (ARENA-03).
+    var arenaChoice by rememberSaveable { mutableIntStateOf(0) }
+    // The backdrop shows the chosen arena; for "Al azar", the entrance (and-007, MENU-08)
+    val backdrop = GameCatalog.arenas.getOrNull(arenaChoice - 1) ?: GameCatalog.arena(1)
 
-    Column(
-        Modifier.fillMaxSize().background(Color(0xFF14121F)).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("ELIGE TU LUCHADOR", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-
-        Row(
-            Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+    Box(Modifier.fillMaxSize().background(Color(0xFF14121F))) {
+        RetroBackdrop(backdrop, dim = 0.72f)
+        Column(
+            Modifier.fillMaxSize().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            GameCatalog.characters.forEach { c ->
-                CharacterCard(
-                    character = c,
-                    selected = c.id == selectedId,
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                ) { selectedId = c.id }
+            Text("ELIGE TU LUCHADOR", style = pixelTextStyle(20.sp, PixelYellow))
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                GameCatalog.characters.forEach { c ->
+                    CharacterCard(
+                        character = c,
+                        selected = c.id == selectedId,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    ) { selectedId = c.id }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PixelButton("Atrás", onBack)
+
+                Spacer(Modifier.weight(1f))
+
+                ArenaPicker(choice = arenaChoice, onChoice = { arenaChoice = it })
+
+                Spacer(Modifier.weight(1f))
+
+                PixelButton(
+                    "¡PELEAR!",
+                    onClick = { onFight(selectedId, GameCatalog.arenas.getOrNull(arenaChoice - 1)?.id) },
+                    face = PixelRed,
+                    fontSize = 16.sp
+                )
             }
         }
+    }
+}
 
-        Spacer(Modifier.height(8.dp))
+/** ◀ thumbnail + name ▶ over "Al azar" and every arena, in a loop (ARENA-03). */
+@Composable
+private fun ArenaPicker(choice: Int, onChoice: (Int) -> Unit) {
+    val arenas = GameCatalog.arenas
+    val options = arenas.size + 1
+    val arena = arenas.getOrNull(choice - 1)
+    val arrowPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
 
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(onClick = onBack) { Text("Atrás") }
-
-            Spacer(Modifier.weight(1f))
-
-            if (arenas.size > 1) {
-                TextButton(onClick = { arenaIndex = (arenaIndex - 1 + arenas.size) % arenas.size }) {
-                    Text("◀", color = Color.White, fontSize = 20.sp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PixelButtonBox(onClick = { onChoice((choice - 1 + options) % options) }, contentPadding = arrowPadding) {
+            PixelArrow(pointsRight = false, pixel = 2.dp)
+        }
+        Column(Modifier.width(190.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // 126x56 dp inside the frame keeps the arenas' 20:9 shape
+            Box(Modifier.pixelPanel(PixelOutline, border = PixelYellow).padding(3.dp)) {
+                val thumb = Modifier.width(126.dp).height(56.dp)
+                if (arena == null) {
+                    Box(thumb.background(Color(0xFF231E36)), contentAlignment = Alignment.Center) {
+                        Text("?", style = pixelTextStyle(24.sp, PixelYellow))
+                    }
+                } else {
+                    Image(
+                        bitmap = ImageBitmap.imageResource(arena.image),
+                        contentDescription = arena.name,
+                        filterQuality = FilterQuality.None,
+                        contentScale = ContentScale.Crop,
+                        modifier = thumb
+                    )
                 }
             }
-            Image(
-                painter = painterResource(arena.image),
-                contentDescription = arena.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.width(96.dp).height(54.dp)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                arena?.name ?: "Al azar",
+                style = pixelTextStyle(8.sp),
+                maxLines = 1,
+                textAlign = TextAlign.Center
             )
-            Text(arena.name, color = Color.White, fontSize = 16.sp)
-            if (arenas.size > 1) {
-                TextButton(onClick = { arenaIndex = (arenaIndex + 1) % arenas.size }) {
-                    Text("▶", color = Color.White, fontSize = 20.sp)
-                }
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            Button(onClick = { onFight(selectedId, arena.id) }) {
-                Text("¡PELEAR!", fontSize = 18.sp)
-            }
+        }
+        PixelButtonBox(onClick = { onChoice((choice + 1) % options) }, contentPadding = arrowPadding) {
+            PixelArrow(pointsRight = true, pixel = 2.dp)
         }
     }
 }
@@ -101,10 +134,13 @@ private fun CharacterCard(
 ) {
     Column(
         modifier
-            .background(Color.White.copy(alpha = if (selected) 0.18f else 0.07f))
-            .border(3.dp, if (selected) Color(0xFFFFC107) else Color.Transparent)
+            .pixelPanel(
+                fill = if (selected) Color(0xD93D3560) else Color(0xB3231E36),
+                border = if (selected) PixelYellow else PixelOutline,
+                borderWidth = if (selected) 4.dp else 3.dp
+            )
             .clickable(onClick = onClick)
-            .padding(8.dp),
+            .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
@@ -115,8 +151,14 @@ private fun CharacterCard(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .graphicsLayer(scaleX = if (character.facesRight) 1f else -1f)
+                .graphicsLayer(scaleX = if (character.mirrorToFace(facingRight = true)) -1f else 1f)
         )
-        Text(character.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            character.name,
+            style = pixelTextStyle(9.sp, if (selected) PixelYellow else Color.White),
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
     }
 }
