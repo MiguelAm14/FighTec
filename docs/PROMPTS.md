@@ -417,6 +417,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-001 | 2026-12-05 | Claude Code (Claude Opus 5.5) | Estado del proyecto, plan de cierre para dos personas y specs del trabajo restante | `docs/remaining-plan` |
 | P1-002 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Implementación de la capa de red (`and-001`) | `feature/android-network` |
 | P1-003 | 2026-12-06 | Claude Code (Claude Sonnet 5.5) | Inicio de sesión con Google (`ops-001`) | `feature/google-login` |
+| P1-004 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Contadores de la pelea y envío del resultado (`and-002`) | `feature/fight-stats` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -509,6 +510,26 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Sin `nonce`, porque el backend no lo verifica.
   - Registrar en `debug` el mensaje de error de Credential Manager.
 - **Lecciones:** pensar qué le pasa a la corrutina cuando la pantalla cambia evitó que la sesión se perdiera al cerrar la app.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-004 · 2026-12-05 · Claude Code (Claude Sonnet 5.5)
+- **Spec / rama:** [`and-002-fight-stats`](specs/and-002-fight-stats.md) / `feature/fight-stats` (sale de `feature/google-login`).
+- **Objetivo:** contar lo que hace el jugador en cada pelea, enviar el resultado una sola vez y decir en la victoria si se guardó.
+- **Técnica de prompting:**
+  - La spec aprobada como prompt; otra rama encadenada mientras los PR anteriores esperan aprobación.
+  - Pruebas unitarias temporales con un `Random` y un reloj falsos para recorrer CA-1 a CA-5.
+  - Prueba de punta a punta en el emulador, en modo avión, leyendo en Logcat el cuerpo del `POST /fights`.
+- **Prompt:** (literal) "ok, continuemos por mientras con and-002 y de paso corrige el mensaje de error"
+- **Resultado:**
+  - Contadores, duración y vida restante en `FightViewModel`; envío en el `applicationScope`; `VictoryViewModel` y el estado del envío en `VictoryScreen`.
+  - El mensaje de error del login se corrigió en `feature/google-login`.
+  - Las pruebas temporales pasaron y no se subieron: las definitivas son de Persona 2.
+- **Correcciones humanas:** ninguna sobre `and-002` hasta ahora.
+- **Correcciones de la IA:** la primera pelea en el emulador terminó antes de que llegaran los toques y envió todo en cero; se repitió con una revancha antes de dar los contadores por buenos.
+- **Decisiones propias de la IA, a validar:**
+  - Un envío lento de una pelea anterior no cambia el estado de la más nueva.
+  - La duración empieza en el primer `startFight()` o `tick()`.
+- **Lecciones:** enviar desde el `applicationScope` es necesario porque la pantalla de la pelea se destruye al pasar a la victoria.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---
