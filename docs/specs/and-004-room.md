@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada (v0.1) |
+| **Estado** | Implementada (v0.1) |
 | **Etiqueta** | `ROOM` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -105,17 +105,47 @@ Menú ─▶ MenuViewModel ─▶ flushPending() ─▶ POST /fights ─▶ 202 
 
 ## 8. Tareas
 - [x] Spec aprobada (revisión de Persona 2 en el PR #8)
-- [ ] Entidades, DAO y `AppDatabase` (`ROOM-01`)
-- [ ] Caché del ranking (`ROOM-02`, `ROOM-04`)
-- [ ] Caché del historial (`ROOM-03`) — *recortable*
-- [ ] Pendientes y reenvío (`ROOM-05` a `ROOM-08`) — *recortable: el reenvío automático puede quedar como botón "Reenviar"*
-- [ ] Limpieza al cerrar sesión (`ROOM-09`)
-- [ ] Verificación manual en dispositivo
-- [ ] Entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] Entidades, DAO y `AppDatabase` (`ROOM-01`)
+- [x] Caché del ranking (`ROOM-02`, `ROOM-04`)
+- [x] Caché del historial (`ROOM-03`) — *recortable*
+- [x] Pendientes y reenvío (`ROOM-05` a `ROOM-08`) — *recortable: el reenvío automático puede quedar como botón "Reenviar"*
+- [x] Limpieza al cerrar sesión (`ROOM-09`)
+- [ ] Verificación manual en dispositivo (hecha en emulador contra la API local; falta contra Render)
+- [x] Entrada en `docs/PROMPTS.md`
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-*Se llena al terminar. Si se aplica algún recorte de `docs/PLAN.md` §7, anotarlo aquí.*
+No se aplicó ningún recorte de `docs/PLAN.md` §7: hay caché del historial y reenvío automático.
+
+1. **`viewmodels/CachedContent.kt`** (no estaba en el diseño) reúne la regla "primero la caché, luego la red" de Ranking e Historial: con datos en caché se muestran siempre (con `isStale` si falló la actualización); sin datos, carga y después error o vacío.
+2. **El aviso de datos guardados incluye "Reintentar"**, y "Actualizar" del ranking se desactiva mientras descarga.
+3. **Sin conexión, el ranking no marca la fila "(tú)"**, porque el perfil no se guarda (§2). Una caché vacía sin conexión muestra el error, aunque la última descarga también viniera vacía.
+4. **`cached_fights` tiene una columna más, `position`,** para conservar el orden del servidor.
+5. **Room 3 usa `AndroidSQLiteDriver`**, de `androidx.sqlite:sqlite-framework` 2.7.1.
+6. **`SavedOffline` es `SubmissionState.SAVED_OFFLINE`.**
+7. **El reenvío corre en el `applicationScope`** (`FightRepository.syncPending()`): salir del menú no lo corta. Si envió alguna, espera 1 s (la cola del servidor, contrato §5.4) y refresca el historial y el ranking.
+8. **Un contador de sesión** impide que un envío o una descarga que termina tarde escriba datos de la cuenta anterior después de cerrar sesión.
+9. **`ROOM-09`, además:** si se inicia sesión con una cuenta de Google distinta de la anterior, se borran el historial y las pendientes (`TokenStore.rememberUser`). Cubre el caso en que la sesión termina por un `401` y entra otra persona.
+10. **Cerrar sesión espera el intento de envío:** con pendientes y Render dormido puede tardar hasta ~60 s, sin indicador.
+11. **Limitación:** una pelea enviada después queda con la fecha del envío, no la de la partida (`POST /fights` no tiene ese campo). Se suma a la de los duplicados (§2).
+
+### Verificación (2026-12-05)
+
+Igual que en `and-003`: emulador Android 15 contra **el código real del backend ejecutado en local** (SQLite, con los sustitutos en memoria de MongoDB y RabbitMQ) y usuarios de prueba. El cambio temporal de `BASE_URL` no se subió.
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| Compilación | ✅ | `./gradlew assembleDebug testDebugUnitTest` e `installDebug` en verde. |
+| CA-1 | ✅ | En modo avión, el ranking mostró los mismos datos con el aviso (sin la marca "(tú)", nota 3). |
+| CA-2 | ✅ | En modo avión, el historial mostró lo guardado con el aviso. |
+| CA-3 | ✅ | La victoria mostró "Guardado sin conexión. Se enviará después." y la pelea salió arriba del historial como "Pendiente". |
+| CA-4 | ✅ | Al volver al menú con red hubo un `POST /fights` por pendiente, ambos `202`; salieron de pendientes y aparecieron en `GET /fights/me` y en el ranking. También se reenvió al abrir la app. |
+| CA-5 | ✅ | Con dos pendientes y sin red, al volver al menú solo se intentó la primera y se conservaron las dos. Después se enviaron en orden, la más antigua primero. |
+| CA-6 | ✅ | Con historial en caché y una pendiente, "Cerrar sesión" sin red hizo un intento y llevó al login. Con otro usuario de prueba, sin borrar los datos de la app, no apareció nada del anterior (ni sin red ni con red) y la pendiente ajena no se envió. |
+| CA-7 | ✅ | Instalación nueva en modo avión: error con "Reintentar"; con la red de vuelta, cargó el ranking. |
+| `ROOM-05`, `ROOM-06` (`503`, `401`, `422`, envíos simultáneos) | ✅ | 5 pruebas JVM temporales de `FightRepository` con API y DAO falsos (no se subieron). Incluyen que un envío que termina después de cerrar sesión no se guarda. |
+
+Falta repetir el recorrido contra Render con una sesión de Google, y probar `ROOM-09` con dos cuentas de Google reales (nota 9).
 
 ## 10. Historial de revisiones
 
