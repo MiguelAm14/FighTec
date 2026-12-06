@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada (v0.1) |
+| **Estado** | Implementada (v0.1) |
 | **Etiqueta** | `COUNT` |
 | **Responsable** | Persona 1 (código) · Persona 2 (pruebas unitarias, §7) |
 | **Revisor** | Persona 2 (código) · Persona 1 (pruebas) |
@@ -111,10 +111,11 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 ## 8. Tareas
 **Persona 1**
 - [x] Spec aprobada (revisión de Persona 2 en el PR #8)
-- [ ] `FightResult`, `FightStats`, `FightSubmitter` y cambios de constructor (`COUNT-05`, `COUNT-09`)
-- [ ] Contadores, reloj y envío único (`COUNT-01` a `COUNT-04`, `COUNT-06`)
-- [ ] `lastSubmission`, `VictoryViewModel` y `VictoryScreen` (`COUNT-07`, `COUNT-08`)
-- [ ] CA-6 en dispositivo; entrada en `docs/PROMPTS.md`
+- [x] `FightResult`, `FightStats`, `FightSubmitter` y cambios de constructor (`COUNT-05`, `COUNT-09`)
+- [x] Contadores, reloj y envío único (`COUNT-01` a `COUNT-04`, `COUNT-06`)
+- [x] `lastSubmission`, `VictoryViewModel` y `VictoryScreen` (`COUNT-07`, `COUNT-08`)
+- [ ] CA-6 en dispositivo (hecho en emulador sin conexión; falta con la API)
+- [x] Entrada en `docs/PROMPTS.md`
 
 **Persona 2**
 - [ ] `FightViewModelTest` (CA-1 a CA-5) y borrar `ExampleUnitTest`
@@ -122,7 +123,21 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 - [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-*Se llena al terminar.*
+1. **`FightResult` y `FightStats` ya existían** en `entities/PlayerModels.kt` desde `and-001`, así que no se creó `entities/FightResult.kt`.
+2. **`SubmissionState`** está en `entities/SubmissionState.kt`, con las constantes en mayúsculas (`IDLE`, `SENDING`, `SAVED`, `FAILED`).
+3. **`FightSubmitter` es un `fun interface`.** En `FightRepository`, el `submit` suspendido de `and-001` pasó a ser privado (`send`): el único punto de entrada es el que usa el `applicationScope`.
+4. **Dos peleas seguidas:** si el envío de la anterior termina tarde, no pisa el estado de la más nueva.
+5. **La duración empieza a medirse** en la primera llamada a `startFight()` o a `tick()`, para que las pruebas puedan avanzar la pelea sin el bucle real.
+6. **Bloqueos:** se cuenta uno cuando el golpe de la CPU pasa a "conectado" en ese *tick* y el jugador estaba bloqueando.
+
+### Verificación (2026-12-05)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| Compilación | ✅ | `./gradlew testDebugUnitTest assembleDebug` e `installDebug` en verde. |
+| CA-1 a CA-5 | ✅ | Pruebas unitarias temporales (no se subieron; las definitivas son de Persona 2, §7). |
+| CA-6 (modo avión) | ✅ | Emulador Android 15: tras una revancha se envió un solo `POST /fights` con `punches: 2`, `kicks: 1`, `specials: 0`, `blocks: 5`, `durationSec: 22`, `hpLeft: 0` y la victoria mostró "No se pudo guardar". |
+| CA-6 (con la API) | ⏳ | Necesita una sesión válida: depende de `ops-001` CA-1. |
 
 ## 10. Historial de revisiones
 
