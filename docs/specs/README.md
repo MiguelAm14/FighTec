@@ -27,8 +27,17 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 | [`be-002-database.md`](be-002-database.md) | `DB` | Persona A | Verificada | `feature/backend-db` |
 | [`be-003-auth.md`](be-003-auth.md) | `AUTH` | Persona A | Verificada | `feature/backend-auth` |
 | [`be-004-fights-ranking.md`](be-004-fights-ranking.md) | `FIGHT` | Persona A | Verificada | `feature/backend-fights` |
-| [`be-005-nosql-stats.md`](be-005-nosql-stats.md) | `NOSQL` | Persona A | Verficada | `feature/backend-nosql` |
+| [`be-005-nosql-stats.md`](be-005-nosql-stats.md) | `NOSQL` | Persona A | Verificada | `feature/backend-nosql` |
 | [`be-006-queue.md`](be-006-queue.md) | `QUEUE` | Persona A | Implementada | `feature/backend-queue` |
 | [`be-007-deploy.md`](be-007-deploy.md) | `DEPLOY` | Persona A | Implementada | `chore/backend-deploy` |
+| [`be-008-handoff.md`](be-008-handoff.md) | `HANDOFF` | Persona 2 | Borrador | `docs/backend-handoff` |
+| [`and-001-network.md`](and-001-network.md) | `NET` | Persona 1 | Borrador | `feature/android-network` |
+| [`and-002-fight-stats.md`](and-002-fight-stats.md) | `COUNT` | Persona 1 · Persona 2 (pruebas) | Borrador | `feature/fight-stats` |
+| [`and-003-screens.md`](and-003-screens.md) | `SCREENS` | Persona 1 | Borrador | `feature/android-screens` |
+| [`and-004-room.md`](and-004-room.md) | `ROOM` | Persona 1 | Borrador | `feature/android-room` |
+| [`and-005-i18n.md`](and-005-i18n.md) | `I18N` | Persona 2 | Borrador | `feature/android-i18n` |
+| [`ops-001-google-sign-in.md`](ops-001-google-sign-in.md) | `GSI` | Persona 1 | Borrador | `feature/google-login` |
+| [`ops-002-git-rules.md`](ops-002-git-rules.md) | `GIT` | Persona 2 | Borrador | `chore/git-rules` |
+| `ops-004-demo.md` | `DEMO` | Por definir | Por escribir | `docs/demo` |
 
-> Persona B y Persona C: agreguen aquí sus specs (`and-…`, `ops-…`) con su propia etiqueta, por ejemplo `NET`, `ROOM`, `I18N`, `GSI`, `CI`.
+> Reparto para el cierre en [`../PLAN.md`](../PLAN.md): Persona 1 y Persona 2. La presentación (`ops-004`) queda fuera de ese reparto. El CI (`ops-003`) ya existe en `.github/workflows/ci.yml`.
