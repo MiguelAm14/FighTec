@@ -2,14 +2,18 @@ package com.example.fightec.services
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val Context.authDataStore by preferencesDataStore(name = "auth")
 
@@ -42,21 +46,24 @@ class TokenStore(
 
     init {
         scope.launch {
-            val stored = dataStore.data.first()[tokenKey]
+            // An unreadable file counts as "no session"; otherwise the app would never start.
+            val stored = dataStore.data.catch { emit(emptyPreferences()) }.first()[tokenKey]
             _token.value = stored ?: fallbackToken
             _isLoaded.value = true
         }
     }
 
-    suspend fun save(token: String) {
-        _token.value = token
+    // Changing the token makes the app switch screens, which cancels the caller's scope.
+    // NonCancellable guarantees that disk and memory stay in step.
+    suspend fun save(token: String) = withContext(NonCancellable) {
         dataStore.edit { it[tokenKey] = token }
+        _token.value = token
     }
 
-    suspend fun clear() {
+    suspend fun clear() = withContext(NonCancellable) {
         fallbackToken = null
-        _token.value = null
         dataStore.edit { it.remove(tokenKey) }
+        _token.value = null
     }
 
     /**
