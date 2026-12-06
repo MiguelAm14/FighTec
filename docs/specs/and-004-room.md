@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Aprobada (v0.1) |
 | **Etiqueta** | `ROOM` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -104,7 +104,7 @@ Menú ─▶ MenuViewModel ─▶ flushPending() ─▶ POST /fights ─▶ 202 
 | Borrar datos de la app y abrir el ranking sin conexión | manual | CA-7 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
+- [x] Spec aprobada (revisión de Persona 2 en el PR #8)
 - [ ] Entidades, DAO y `AppDatabase` (`ROOM-01`)
 - [ ] Caché del ranking (`ROOM-02`, `ROOM-04`)
 - [ ] Caché del historial (`ROOM-03`) — *recortable*
