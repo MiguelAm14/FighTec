@@ -25,7 +25,7 @@ object GameCatalog {
         CharacterInfo(1, "Ing. Lamia Hamda", R.drawable.lamia_ataque, R.drawable.lamia_dano, R.drawable.lamia_win),
         CharacterInfo(2, "Ing. Ulloa", R.drawable.ulloa_ataque, R.drawable.ulloa_dano, R.drawable.ulloa_win, facesRight = false),
         CharacterInfo(3, "Captain QT", R.drawable.oswi_qt_ataque, R.drawable.oswi_qt_dano, R.drawable.oswi_qt_win),
-        CharacterInfo(4, "Oswaldo", R.drawable.oswi_ataque, R.drawable.oswi_dano, R.drawable.oswi_win),
+        CharacterInfo(4, "Oswaldo", R.drawable.oswi_ataque, R.drawable.oswi_dano, R.drawable.oswi_win, facesRight = false),
         CharacterInfo(5, "Ing. Chespi", R.drawable.chespi_ataque, R.drawable.chespi_dano, R.drawable.chespi_win)
 
 
