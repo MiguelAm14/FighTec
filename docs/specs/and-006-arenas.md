@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada |
+| **Estado** | Implementada |
 | **Etiqueta** | `ARENA` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -91,18 +91,27 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
 
 ## 8. Tareas
 - [x] Spec aprobada
-- [ ] Imágenes y catálogo (`ARENA-01`, `ARENA-02`)
-- [ ] Fondo sin suavizado (`ARENA-02`)
-- [ ] Selector con "Al azar" (`ARENA-03`, `ARENA-04`, `ARENA-05`)
-- [ ] Pruebas en verde
-- [ ] Entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] Imágenes y catálogo (`ARENA-01`, `ARENA-02`)
+- [x] Fondo sin suavizado (`ARENA-02`)
+- [x] Selector con "Al azar" (`ARENA-03`, `ARENA-04`, `ARENA-05`)
+- [x] Pruebas en verde
+- [x] Entrada en `docs/PROMPTS.md`
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-*Se llena al terminar.*
+- **Sin desviaciones de la spec.** Los 7 PNG pesan 136 KB en total; cuatro de ellos tienen 256 colores o menos y se guardaron con paleta indexada, idénticos píxel por píxel al original.
+- **Verificación** (2026-12-06), en un emulador Pixel 7 con Android 15 (2400×1080, 20:9), en modo avión y con un token de depuración falso. Así la app entra al menú sin Google y sin llamar a la API de producción.
+  - CA-1 y CA-4 (azar): `GameCatalogTest`, 3 pruebas en verde con `./gradlew testDebugUnitTest assembleDebug`.
+  - CA-3: "Al azar" aparece al entrar, y ◀ ▶ recorren las 8 opciones en círculo, con miniatura y nombre.
+  - CA-2: "Diamante al Ocaso" llena la pantalla, con los píxeles nítidos.
+  - CA-5: la revancha repite el escenario, y al volver con "atrás" el escenario sigue elegido.
+  - CA-4 (en el emulador): seis peleas con "Al azar" dieron Puerta del Tec, Cristal al Atardecer (dos veces), Pasillo del 19, Lab 404 y La Tolvanera. En la tabla `pending_fights`, la pelea de béisbol quedó con `arenaId = 6` y una al azar en La Tolvanera con `arenaId = 5`.
+- **Pendiente:** no se probó en un teléfono 16:9, donde `ContentScale.Crop` recorta un poco los lados.
+- **Entorno local:** Gradle tomaba el JRE de la extensión de Java de VS Code, que no trae `jlink`, y fallaba la compilación. Se compiló con el JDK 25 que Gradle descarga en `~/.gradle/jdks`. Esto no afecta al CI.
 
 ## 10. Historial de revisiones
 
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | v0.1 | 2026-12-06 | Persona 1 (con Claude Code) | Borrador inicial, aprobado por Persona 1 a partir de los escenarios que eligió. Persona 2 lo revisa en el PR. |
+| v0.2 | 2026-12-06 | Persona 1 (con Claude Code) | Implementada: tareas marcadas y notas de verificación. Los requisitos no cambian. |
