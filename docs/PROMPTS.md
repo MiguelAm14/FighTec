@@ -416,6 +416,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 |---|---|---|---|---|
 | P1-001 | 2026-12-05 | Claude Code (Claude Opus 5.5) | Estado del proyecto, plan de cierre para dos personas y specs del trabajo restante | `docs/remaining-plan` |
 | P1-002 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Implementación de la capa de red (`and-001`) | `feature/android-network` |
+| P1-003 | 2026-12-06 | Claude Code (Claude Sonnet 5.5) | Inicio de sesión con Google (`ops-001`) | `feature/google-login` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -486,6 +487,27 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Compilar `main` antes de cambiar nada separó los problemas del entorno de los del código.
   - Revisar con qué versión se publicó cada librería evitó mezclar versiones mayores de OkHttp.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-003 · 2026-12-06 · Claude Code (Claude Sonnet 5.5)
+- **Spec / rama:** [`ops-001-google-sign-in`](specs/ops-001-google-sign-in.md) / `feature/google-login` (sale de `feature/android-network`).
+- **Objetivo:** que el alumno inicie sesión con Google y la app recuerde la sesión.
+- **Técnica de prompting:**
+  - La spec aprobada como prompt; una rama encadenada sobre la de `and-001` mientras su PR espera aprobación.
+  - Documentación oficial de Android (Context7) sobre `GetGoogleIdOption`, las excepciones de Credential Manager y el cierre de sesión.
+  - Compilación después del cambio.
+- **Prompt:** (literal) "si, el web id es …" (se entregó el Web Client ID, que no es secreto) como respuesta a la propuesta de seguir con `ops-001`.
+- **Resultado:**
+  - 6 commits: aprobación de la spec, Web Client ID, corrección de `TokenStore`, cliente de Google y repositorio, pantalla y navegación, y documentación.
+  - `GoogleSignInClient`, `AuthRepository.signInWithGoogle` y `logout`, `AuthViewModel`, `LoginScreen` y la navegación según la sesión.
+- **Correcciones humanas:** ninguna todavía.
+- **Correcciones de la IA:**
+  - La spec ponía Credential Manager en el ViewModel, contra la regla de capas de `and-001`: pasó a `services/`.
+  - Encontró en su propio código de `and-001` que cambiar de pantalla podía cancelar la escritura del token; lo corrigió.
+- **Decisiones propias de la IA, a validar:**
+  - Sin `nonce`, porque el backend no lo verifica.
+  - Registrar en `debug` el mensaje de error de Credential Manager.
+- **Lecciones:** pensar qué le pasa a la corrutina cuando la pantalla cambia evitó que la sesión se perdiera al cerrar la app.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---

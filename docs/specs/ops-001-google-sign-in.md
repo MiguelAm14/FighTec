@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada (v0.1) |
+| **Estado** | Implementada (v0.1) |
 | **Etiqueta** | `GSI` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -98,15 +98,30 @@ El ViewModel devuelve el motivo y la pantalla elige el texto. Así `and-005` pue
 
 ## 8. Tareas
 - [x] Spec aprobada (revisión de Persona 2 en el PR #8)
-- [ ] `AuthViewModel` y `LoginScreen` (`GSI-01` a `GSI-05`)
-- [ ] Ruta `login`, destino inicial y observación del token en `AppNavigation` (`GSI-06`, `GSI-07`)
-- [ ] `logout()` (`GSI-08`)
+- [x] `AuthViewModel` y `LoginScreen` (`GSI-01` a `GSI-05`)
+- [x] Ruta `login`, destino inicial y observación del token en `AppNavigation` (`GSI-06`, `GSI-07`)
+- [x] `logout()` (`GSI-08`)
 - [ ] Verificación manual en dispositivo físico
-- [ ] Entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] Entrada en `docs/PROMPTS.md`
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-*Se llena al terminar.*
+1. **Credential Manager vive en `services/GoogleSignInClient`,** y `AuthViewModel` lo usa a través de `AuthRepository.signInWithGoogle(activityContext)`. §3 (`GSI-02`) y §4 lo ponían en el ViewModel, pero eso contradice `and-001` `NET-10` (los ViewModels solo hablan con repositorios). El comportamiento es el mismo, y el `Context` de la actividad se sigue pasando en cada llamada sin guardarse.
+2. **`LoginError` está en `entities/`,** porque lo usan el repositorio, el ViewModel y la pantalla.
+3. **Corrección en `TokenStore` (`and-001`, `NET-08`):** guardar o borrar el token hace que la app cambie de pantalla, lo que podía cancelar la corrutina antes de escribir en disco. Ahora `save` y `clear` son `NonCancellable` y escriben el disco antes de avisar. Además, un DataStore ilegible cuenta como "sin sesión".
+4. **`logout()`** limpia primero el estado de Credential Manager y borra el token al final, porque borrarlo cambia de pantalla.
+5. **Sin `nonce`** en `GetGoogleIdOption`: el backend no lo verifica (`be-003`).
+6. **Log en `debug`** (`GoogleSignIn`): tipo y mensaje del error de Credential Manager, nunca el token. Un SHA-1 o paquete no registrado puede llegar como "cancelado", así que ahí se ve la causa.
+7. **Web Client ID** en `gradle.properties` (`fightec.webClientId`). Debe ser igual al `GOOGLE_CLIENT_ID` de Render; si no, el backend responde `401`.
+8. **"Cerrar sesión"** todavía no tiene botón: llega con Perfil (`and-003`). Para volver al login mientras tanto, borrar los datos de la app.
+
+### Verificación (2026-12-06)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| Compilación | ✅ | `./gradlew assembleDebug testDebugUnitTest` en verde. |
+| CA-1 a CA-4 | ⏳ | Manual en un teléfono: no hay emulador configurado ni dispositivo conectado al implementar. |
+| CA-5 | ⏳ | Necesita el botón de Perfil (`and-003`). |
 
 ## 10. Historial de revisiones
 
