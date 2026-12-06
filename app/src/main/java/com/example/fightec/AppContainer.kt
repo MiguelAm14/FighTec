@@ -1,0 +1,42 @@
+package com.example.fightec
+
+import android.content.Context
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.example.fightec.repositories.AuthRepository
+import com.example.fightec.repositories.FightRepository
+import com.example.fightec.repositories.RankingRepository
+import com.example.fightec.repositories.UserRepository
+import com.example.fightec.services.AuthInterceptor
+import com.example.fightec.services.RetrofitClient
+import com.example.fightec.services.TokenStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/**
+ * Manual dependency container (and-001, NET-11). Only the repositories use the services;
+ * ViewModels get repositories from here through their factories.
+ */
+class AppContainer(context: Context) {
+
+    /** For work that must outlive a screen, such as sending a fight result (and-002). */
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val tokenStore = TokenStore(context, applicationScope, BuildConfig.DEBUG_TOKEN)
+
+    private val api = RetrofitClient.create(
+        baseUrl = BuildConfig.BASE_URL,
+        authInterceptor = AuthInterceptor(tokenStore),
+        enableLogging = BuildConfig.DEBUG
+    )
+
+    val authRepository = AuthRepository(api, tokenStore)
+    val userRepository = UserRepository(api)
+    val fightRepository = FightRepository(api)
+    val rankingRepository = RankingRepository(api)
+}
+
+/** For ViewModel factories: `initializer { MyViewModel(appContainer().userRepository) }`. */
+fun CreationExtras.appContainer(): AppContainer =
+    (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FighTecApp).container
