@@ -10,3 +10,5 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# and-001: Gson fills the network DTOs by reflection, so their field names must not change.
+-keep class com.example.fightec.entities.dto.** { *; }
