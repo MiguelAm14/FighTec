@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Aprobada |
 | **Etiqueta** | `GIT` |
 | **Responsable** | Persona 2 |
 | **Revisor** | Persona 1 |
-| **Rama** | `docs/backend-handoff` (la misma de `be-008`: los dos van en un solo PR) |
+| **Rama** | `docs/handoff-implementation` (la misma de `be-008`) |
 | **Rúbrica** | Git (15) |
 | **Relacionado** | `FighTec.pdf` (Persona C, punto 2) · `docs/FighTec_SpecDriven.md` §4 y §5 · `docs/PLAN.md` 2.1 |
 
@@ -71,7 +71,7 @@ git commit -m "docs: add CLAUDE.md with the team's AI rules [GIT-03][GIT-04]"
 | Revisión del PR | revisión | CA-3 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
+- [x] Spec aprobada (PR #17)
 - [ ] Quitar `.idea/` y ajustar `.gitignore` (`GIT-01`, `GIT-02`)
 - [ ] `CLAUDE.md` y enlace (`GIT-03`, `GIT-04`)
 - [ ] Entrada en `docs/PROMPTS.md`

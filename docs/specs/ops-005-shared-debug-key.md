@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Aprobada |
 | **Etiqueta** | `KEY` |
 | **Responsable** | Persona 2 |
 | **Revisor** | Persona 1 |
-| **Rama** | `docs/backend-handoff` (la misma de `be-008` y `ops-002`: los tres van en un solo PR) |
+| **Rama** | `docs/backend-handoff` (PR #17, ya fusionado) |
 | **Rúbrica** | Login con Google (15) · Git (15) |
 | **Relacionado** | `ops-001-google-sign-in.md` (§2 y §6) · `.github/workflows/release.yml` · `docs/PLAN.md` §8.3 |
 
@@ -83,7 +83,7 @@ signingConfigs {
 | Login con Google en un teléfono con el APK de *Releases* | manual | CA-3 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
+- [x] Spec aprobada (PR #17)
 - [x] Crear la llave y configurar `signingConfigs.debug` (`KEY-01`, `KEY-02`)
 - [x] Anotar el SHA-1 en §9 (`KEY-03`)
 - [ ] Actualizar `ops-001` (alcance y notas)

@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Aprobada |
 | **Etiqueta** | `HANDOFF` |
 | **Responsable** | Persona 2 |
 | **Revisor** | Persona 1 |
-| **Rama** | `docs/backend-handoff` (también lleva `ops-002`) |
+| **Rama** | `docs/backend-handoff` (PR #17, solo specs y llave) y `docs/handoff-implementation` (implementación; también lleva `ops-002`) |
 | **Rúbrica** | API Cloud & Swagger (15): la entrega documenta la URL pública, Swagger y el usuario de prueba |
 | **Relacionado** | `FighTec.pdf` (Persona A, punto 9) · `API_CONTRACT.md` (todo) · `backend/README.md` §6 y §8 · `docs/PLAN.md` 2.2 y §5 |
 
@@ -81,7 +81,7 @@ backend/README.md                   # mod: §6 sin Postman
 | Búsqueda de tokens y cadenas de conexión | revisión | CA-5 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
+- [x] Spec aprobada (PR #17)
 - [ ] README raíz (`HANDOFF-01` a `HANDOFF-03`)
 - [ ] Documentos sin Postman (`HANDOFF-04`)
 - [ ] Contrato v1.0.2 (`HANDOFF-05` a `HANDOFF-08`)
