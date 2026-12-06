@@ -32,7 +32,7 @@ El alumno debe iniciar sesión con su cuenta de Google para que sus peleas cuent
 | `GSI-02` | `AuthViewModel` pide la credencial con `CredentialManager.getCredential`, usando `GetGoogleIdOption` con `setServerClientId(BuildConfig.WEB_CLIENT_ID)` y `setFilterByAuthorizedAccounts(false)`, para que aparezcan todas las cuentas del teléfono. |
 | `GSI-03` | Si la credencial es `CustomCredential` de tipo `GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL`, se obtiene el `idToken` con `GoogleIdTokenCredential.createFrom(...)` y se envía a `POST /auth/google` mediante `AuthRepository`. |
 | `GSI-04` | Con `200`, `AuthRepository` guarda el `token` en `TokenStore` y la app navega al menú, quitando el login de la pila (atrás no regresa al login). |
-| `GSI-05` | Errores, con mensaje en pantalla y la opción de reintentar: el usuario cancela → sin mensaje; no hay cuentas de Google (`NoCredentialException`) → "Agrega una cuenta de Google al teléfono"; `401` del backend → "No se pudo verificar tu cuenta"; `NetworkError` → "Sin conexión"; otro error → "Algo salió mal". |
+| `GSI-05` | Errores, con mensaje en pantalla y la opción de reintentar: el usuario cancela → sin mensaje; Google no ofrece ninguna credencial (`NoCredentialException`) → "No se pudo usar una cuenta de Google. Revisa las cuentas del teléfono e intenta de nuevo."; `401` del backend → "No se pudo verificar tu cuenta"; `NetworkError` → "Sin conexión"; otro error → "Algo salió mal". |
 | `GSI-06` | El destino inicial de `AppNavigation` es `menu` si `TokenStore.token` tiene valor, y `login` si no. Mientras se lee DataStore, se muestra una pantalla de carga, sin parpadeo del login. |
 | `GSI-07` | Si `TokenStore.token` pasa a `null` en cualquier momento (por un `401` en `AuthInterceptor`, `and-001`, o por cerrar sesión), la app navega a `login` y vacía la pila. |
 | `GSI-08` | `AuthRepository.logout()` borra el token y llama a `CredentialManager.clearCredentialState(ClearCredentialStateRequest())`. |
@@ -120,8 +120,16 @@ El ViewModel devuelve el motivo y la pantalla elige el texto. Así `and-005` pue
 | Criterio | Resultado | Evidencia |
 |---|---|---|
 | Compilación | ✅ | `./gradlew assembleDebug testDebugUnitTest` en verde. |
-| CA-1 a CA-4 | ⏳ | Manual en un teléfono: no hay emulador configurado ni dispositivo conectado al implementar. |
+| CA-2 (sin sesión) | ✅ | Emulador Android 15 (Play Store): una instalación sin sesión abre en el login. |
+| CA-3 (sin credencial) | ✅ | Sin cuentas en el emulador, el botón muestra el mensaje y vuelve a estar activo. Cancelar y modo avión quedan pendientes: necesitan que Google ofrezca una cuenta. |
+| CA-4 | ✅ | Con un `DEBUG_TOKEN` inválido la app abre en el menú; `GET /users/me` responde `401`, el token se borra y la app vuelve al login (prueba instrumentada temporal, no se subió). |
+| CA-1 | ⏳ | Google responde `[28444]` (configuración del proyecto en Google Cloud): falta registrar en un Android Client ID el SHA-1 del equipo que compila, o revisar la pantalla de consentimiento. |
+| CA-2 (con sesión) | ⏳ | Depende de CA-1. |
 | CA-5 | ⏳ | Necesita el botón de Perfil (`and-003`). |
+
+**Hallazgos de las pruebas**
+- Una cuenta escolar con política de administración (`DeviceManagementScreenlockRequired`) en un dispositivo sin bloqueo de pantalla impide el inicio de sesión, **incluso si hay otra cuenta válida**: Google tarda en responder y Android deja de esperar.
+- `NoCredentialException` no significa solo "no hay cuentas": también llega con la cuenta bloqueada o con el proyecto mal configurado. Por eso cambió el mensaje de `GSI-05`. La causa real se ve en Logcat (`Auth.Api.Credentials`).
 
 ## 10. Historial de revisiones
 

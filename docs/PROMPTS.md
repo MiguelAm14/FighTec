@@ -500,8 +500,9 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Resultado:**
   - 6 commits: aprobación de la spec, Web Client ID, corrección de `TokenStore`, cliente de Google y repositorio, pantalla y navegación, y documentación.
   - `GoogleSignInClient`, `AuthRepository.signInWithGoogle` y `logout`, `AuthViewModel`, `LoginScreen` y la navegación según la sesión.
-- **Correcciones humanas:** ninguna todavía.
+- **Correcciones humanas:** la persona pidió corregir el mensaje de error tras las pruebas en el emulador.
 - **Correcciones de la IA:**
+  - Las pruebas en un emulador creado por la IA mostraron que el mensaje "Agrega una cuenta" era engañoso: se cambió. La causa de que el login no funcione (`[28444]`) está en Google Cloud, no en la app.
   - La spec ponía Credential Manager en el ViewModel, contra la regla de capas de `and-001`: pasó a `services/`.
   - Encontró en su propio código de `and-001` que cambiar de pantalla podía cancelar la escritura del token; lo corrigió.
 - **Decisiones propias de la IA, a validar:**
