@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Aprobada (v0.1) |
 | **Etiqueta** | `SCREENS` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -103,7 +103,7 @@ Cada ViewModel expone `state: StateFlow<UiState<…>>` y una función `load()`, 
 | Abrir el ranking con la API dormida | manual | CA-7 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
+- [x] Spec aprobada (revisión de Persona 2 en el PR #8)
 - [ ] `UiState`, componentes de estado y `characterOrNull` (`SCREENS-02`, `SCREENS-09`, `SCREENS-10`)
 - [ ] Ranking (`SCREENS-03`, `SCREENS-04`)
 - [ ] Historial (`SCREENS-05`)
