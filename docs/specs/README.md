@@ -39,7 +39,8 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 | [`and-006-arenas.md`](and-006-arenas.md) | `ARENA` | Persona 1 | Implementada | `feature/android-arenas` |
 | [`and-007-retro-menu.md`](and-007-retro-menu.md) | `MENU` | Persona 1 | Implementada | `feature/android-arenas` |
 | [`ops-001-google-sign-in.md`](ops-001-google-sign-in.md) | `GSI` | Persona 1 | Implementada | `feature/google-login` |
-| [`ops-002-git-rules.md`](ops-002-git-rules.md) | `GIT` | Persona 2 | Borrador | `chore/git-rules` |
+| [`ops-002-git-rules.md`](ops-002-git-rules.md) | `GIT` | Persona 2 | Borrador | `docs/backend-handoff` |
+| [`ops-005-shared-debug-key.md`](ops-005-shared-debug-key.md) | `KEY` | Persona 2 | Borrador | `docs/backend-handoff` |
 | `ops-004-demo.md` | `DEMO` | Por definir | Por escribir | `docs/demo` |
 
 > Reparto para el cierre en [`../PLAN.md`](../PLAN.md): Persona 1 y Persona 2. La presentación (`ops-004`) queda fuera de ese reparto. El CI (`ops-003`) ya existe en `.github/workflows/ci.yml`.

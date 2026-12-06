@@ -39,6 +39,18 @@ android {
         )
     }
 
+    // ops-005 (KEY-02): every machine and the CI sign debug builds with the same project key,
+    // so one SHA-1 registered in Google Cloud works everywhere. Debug-only: no secret, never
+    // for a store release (KEY-04).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("fightec-debug.keystore")
+            storePassword = "android"
+            keyAlias = "fightec"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField(
