@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Aprobada (v0.1) |
 | **Etiqueta** | `COUNT` |
 | **Responsable** | Persona 1 (código) · Persona 2 (pruebas unitarias, §7) |
 | **Revisor** | Persona 2 (código) · Persona 1 (pruebas) |
@@ -110,7 +110,7 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 
 ## 8. Tareas
 **Persona 1**
-- [ ] Spec aprobada
+- [x] Spec aprobada (revisión de Persona 2 en el PR #8)
 - [ ] `FightResult`, `FightStats`, `FightSubmitter` y cambios de constructor (`COUNT-05`, `COUNT-09`)
 - [ ] Contadores, reloj y envío único (`COUNT-01` a `COUNT-04`, `COUNT-06`)
 - [ ] `lastSubmission`, `VictoryViewModel` y `VictoryScreen` (`COUNT-07`, `COUNT-08`)
