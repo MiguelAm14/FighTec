@@ -16,11 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.fightec.R
 import com.example.fightec.entities.RankingEntry
 import com.example.fightec.ui.components.Accent
 import com.example.fightec.ui.components.EmptyView
@@ -42,11 +44,11 @@ fun RankingScreen(
     val refreshing by vm.isRefreshing.collectAsState()
 
     ScreenFrame(
-        title = "RANKING",
+        title = stringResource(R.string.ranking_title),
         onBack = onBack,
         action = {
             PixelButton(
-                if (refreshing) "Actualizando…" else "Actualizar",
+                stringResource(if (refreshing) R.string.ranking_refreshing else R.string.ranking_refresh),
                 onClick = vm::load,
                 enabled = !refreshing,
                 contentPadding = SmallButtonPadding
@@ -55,7 +57,7 @@ fun RankingScreen(
     ) {
         StateContent(state, onRetry = vm::load) { data ->
             if (data.entries.isEmpty()) {
-                EmptyView("Aún no hay peleas registradas")
+                EmptyView(stringResource(R.string.ranking_empty))
             } else {
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(data.entries, key = { it.userId }) { entry ->
@@ -80,15 +82,15 @@ private fun RankingRow(entry: RankingEntry, isMe: Boolean) {
         InitialAvatar(entry.name)
         Spacer(Modifier.width(12.dp))
         Text(
-            if (isMe) "${entry.name} (tú)" else entry.name,
+            if (isMe) stringResource(R.string.ranking_me, entry.name) else entry.name,
             style = pixelTextStyle(12.sp, if (isMe) Accent else Color.White),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        Figure("${entry.wins}", "victorias")
-        Figure("${entry.losses}", "derrotas")
-        Figure(formatPercent(entry.winRate), "ganadas")
+        Figure("${entry.wins}", stringResource(R.string.ranking_wins))
+        Figure("${entry.losses}", stringResource(R.string.ranking_losses))
+        Figure(formatPercent(entry.winRate), stringResource(R.string.ranking_win_rate))
     }
 }
 

@@ -17,10 +17,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.fightec.R
 import com.example.fightec.entities.PlayerStats
 import com.example.fightec.entities.User
 import com.example.fightec.ui.components.Accent
@@ -46,11 +48,11 @@ fun ProfileScreen(
 
     // "Cerrar sesión" lives in the header so it also works while loading or without connection.
     ScreenFrame(
-        title = "PERFIL",
+        title = stringResource(R.string.profile_title),
         onBack = onBack,
         action = {
             PixelButton(
-                "Cerrar sesión", vm::logout, enabled = !signingOut, face = PixelRed,
+                stringResource(R.string.profile_logout), vm::logout, enabled = !signingOut, face = PixelRed,
                 contentPadding = SmallButtonPadding
             )
         }
@@ -83,20 +85,20 @@ private fun UserColumn(user: User, modifier: Modifier) {
 private fun StatsColumn(stats: PlayerStats, modifier: Modifier) {
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StatsRow(
-            "Peleas" to "${stats.totalFights}",
-            "Victorias" to "${stats.wins}",
-            "Derrotas" to "${stats.losses}",
-            "Ganadas" to formatPercent(stats.winRate)
+            stringResource(R.string.stats_fights) to "${stats.totalFights}",
+            stringResource(R.string.stats_wins) to "${stats.wins}",
+            stringResource(R.string.stats_losses) to "${stats.losses}",
+            stringResource(R.string.stats_win_rate) to formatPercent(stats.winRate)
         )
         StatsRow(
-            "Golpes" to "${stats.totals.punches}",
-            "Patadas" to "${stats.totals.kicks}",
-            "Especiales" to "${stats.totals.specials}",
-            "Bloqueos" to "${stats.totals.blocks}"
+            stringResource(R.string.stats_punches) to "${stats.totals.punches}",
+            stringResource(R.string.stats_kicks) to "${stats.totals.kicks}",
+            stringResource(R.string.stats_specials) to "${stats.totals.specials}",
+            stringResource(R.string.stats_blocks) to "${stats.totals.blocks}"
         )
         StatsRow(
-            "Duración promedio" to formatDuration(stats.averageDurationSec.roundToInt()),
-            "Personaje favorito" to (stats.favoriteCharacterId?.let(::characterName) ?: "—")
+            stringResource(R.string.stats_average_duration) to formatDuration(stats.averageDurationSec.roundToInt()),
+            stringResource(R.string.stats_favorite_character) to (stats.favoriteCharacterId?.let { characterName(it) } ?: "—")
         )
     }
 }
