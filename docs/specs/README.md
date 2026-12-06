@@ -36,7 +36,7 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 | [`and-003-screens.md`](and-003-screens.md) | `SCREENS` | Persona 1 | Borrador | `feature/android-screens` |
 | [`and-004-room.md`](and-004-room.md) | `ROOM` | Persona 1 | Borrador | `feature/android-room` |
 | [`and-005-i18n.md`](and-005-i18n.md) | `I18N` | Persona 2 | Borrador | `feature/android-i18n` |
-| [`ops-001-google-sign-in.md`](ops-001-google-sign-in.md) | `GSI` | Persona 1 | Borrador | `feature/google-login` |
+| [`ops-001-google-sign-in.md`](ops-001-google-sign-in.md) | `GSI` | Persona 1 | Aprobada | `feature/google-login` |
 | [`ops-002-git-rules.md`](ops-002-git-rules.md) | `GIT` | Persona 2 | Borrador | `chore/git-rules` |
 | `ops-004-demo.md` | `DEMO` | Por definir | Por escribir | `docs/demo` |
 

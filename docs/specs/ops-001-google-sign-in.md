@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Aprobada (v0.1) |
 | **Etiqueta** | `GSI` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -97,7 +97,7 @@ El ViewModel devuelve el motivo y la pantalla elige el texto. Así `and-005` pue
 | Cerrar sesión desde Perfil (cuando exista `and-003`) | manual | CA-5 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
+- [x] Spec aprobada (revisión de Persona 2 en el PR #8)
 - [ ] `AuthViewModel` y `LoginScreen` (`GSI-01` a `GSI-05`)
 - [ ] Ruta `login`, destino inicial y observación del token en `AppNavigation` (`GSI-06`, `GSI-07`)
 - [ ] `logout()` (`GSI-08`)
