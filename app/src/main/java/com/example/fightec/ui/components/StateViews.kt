@@ -19,10 +19,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.fightec.R
 import com.example.fightec.entities.GameCatalog
 import com.example.fightec.ui.PixelAvatar
 import com.example.fightec.ui.PixelButton
@@ -64,7 +66,7 @@ fun ScreenFrame(
             // The title is centered on the screen, whether or not there is an action on the right
             Box(Modifier.fillMaxWidth()) {
                 Box(Modifier.align(Alignment.CenterStart)) {
-                    PixelButton("Atrás", onBack, contentPadding = SmallButtonPadding)
+                    PixelButton(stringResource(R.string.common_back), onBack, contentPadding = SmallButtonPadding)
                 }
                 Text(title, style = pixelTextStyle(22.sp, Accent), modifier = Modifier.align(Alignment.Center))
                 Box(Modifier.align(Alignment.CenterEnd)) { action() }
@@ -98,9 +100,9 @@ private fun StaleNotice(onRetry: () -> Unit) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Sin conexión: mostrando datos guardados", style = pixelTextStyle(10.sp, Accent))
+        Text(stringResource(R.string.state_stale), style = pixelTextStyle(10.sp, Accent))
         Spacer(Modifier.width(12.dp))
-        PixelButton("Reintentar", onRetry, fontSize = 10.sp, contentPadding = SmallButtonPadding)
+        PixelButton(stringResource(R.string.common_retry), onRetry, fontSize = 10.sp, contentPadding = SmallButtonPadding)
     }
 }
 
@@ -108,18 +110,18 @@ private fun StaleNotice(onRetry: () -> Unit) {
 fun LoadingView() = Centered {
     PixelLoader()
     Spacer(Modifier.height(16.dp))
-    Text("Conectando con el servidor…", style = pixelTextStyle(12.sp))
+    Text(stringResource(R.string.state_loading), style = pixelTextStyle(12.sp))
 }
 
 @Composable
 fun ErrorView(reason: ErrorReason, onRetry: () -> Unit) = Centered {
     val message = when (reason) {
-        ErrorReason.OFFLINE -> "Sin conexión. Revisa tu internet."
-        ErrorReason.SERVER -> "El servidor no respondió. Intenta de nuevo."
+        ErrorReason.OFFLINE -> stringResource(R.string.error_offline)
+        ErrorReason.SERVER -> stringResource(R.string.error_server)
     }
     Text(message, style = pixelTextStyle(12.sp), textAlign = TextAlign.Center)
     Spacer(Modifier.height(18.dp))
-    PixelButton("Reintentar", onRetry)
+    PixelButton(stringResource(R.string.common_retry), onRetry)
 }
 
 @Composable

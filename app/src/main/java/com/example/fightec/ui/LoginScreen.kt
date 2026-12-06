@@ -1,5 +1,6 @@
 package com.example.fightec.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,10 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.fightec.R
 import com.example.fightec.entities.GameCatalog
 import com.example.fightec.entities.LoginError
 import com.example.fightec.viewmodels.AuthViewModel
@@ -49,10 +52,10 @@ fun LoginScreen(vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)) 
         ) {
             PixelLogo(maxWidth = logoWidth)
             Spacer(Modifier.height(14.dp))
-            Text("TORNEO ARCADE ESCOLAR", style = pixelTextStyle(12.sp, PixelYellow))
+            Text(stringResource(R.string.game_subtitle), style = pixelTextStyle(12.sp, PixelYellow))
             Spacer(Modifier.height(36.dp))
             PixelButton(
-                "Iniciar sesión con Google",
+                stringResource(R.string.login_google),
                 onClick = { vm.signIn(context) },
                 enabled = !loading,
                 face = PixelRed,
@@ -66,7 +69,7 @@ fun LoginScreen(vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)) 
                 when (val current = state) {
                     LoginUiState.Loading -> PixelLoader()
                     is LoginUiState.Error -> Text(
-                        errorMessage(current.reason),
+                        stringResource(errorMessage(current.reason)),
                         style = pixelTextStyle(10.sp, Color(0xFFFF6B5E)),
                         textAlign = TextAlign.Center
                     )
@@ -77,11 +80,12 @@ fun LoginScreen(vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)) 
     }
 }
 
+@StringRes
 private fun errorMessage(reason: LoginError) = when (reason) {
     // Google also answers "no credential" when an account needs attention or the Cloud
     // project is misconfigured, so the text must not claim that there is no account.
-    LoginError.NO_ACCOUNT -> "No se pudo usar una cuenta de Google. Revisa las cuentas del teléfono e intenta de nuevo."
-    LoginError.UNVERIFIED -> "No se pudo verificar tu cuenta"
-    LoginError.OFFLINE -> "Sin conexión"
-    LoginError.UNKNOWN -> "Algo salió mal"
+    LoginError.NO_ACCOUNT -> R.string.login_error_no_account
+    LoginError.UNVERIFIED -> R.string.login_error_unverified
+    LoginError.OFFLINE -> R.string.login_error_offline
+    LoginError.UNKNOWN -> R.string.login_error_unknown
 }
