@@ -11,20 +11,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.fightec.viewmodels.MenuViewModel
 
 @Composable
 fun MenuScreen(
     onPlay: () -> Unit,
     onRanking: () -> Unit,
     onHistory: () -> Unit,
-    onProfile: () -> Unit
+    onProfile: () -> Unit,
+    vm: MenuViewModel = viewModel(factory = MenuViewModel.Factory)
 ) {
+    // Runs again each time the player comes back to the menu.
+    LaunchedEffect(Unit) { vm.syncPending() }
+
     Box(
         Modifier.fillMaxSize().background(Color(0xFF14121F)),
         contentAlignment = Alignment.Center

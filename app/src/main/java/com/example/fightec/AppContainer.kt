@@ -38,8 +38,11 @@ class AppContainer(context: Context) {
     val authRepository =
         AuthRepository(api, tokenStore, GoogleSignInClient(context, BuildConfig.WEB_CLIENT_ID))
     val userRepository = UserRepository(api)
-    val fightRepository = FightRepository(api, database.fightDao(), applicationScope)
     val rankingRepository = RankingRepository(api, database.rankingDao())
+    val fightRepository = FightRepository(
+        api, database.fightDao(), applicationScope,
+        onPendingSent = { rankingRepository.refresh() }
+    )
 }
 
 /** For ViewModel factories: `initializer { MyViewModel(appContainer().userRepository) }`. */
