@@ -1,3 +1,91 @@
 <resources>
     <string name="app_name">FighTec</string>
+
+    <!-- Shared -->
+    <string name="common_back">Atrás</string>
+    <string name="common_retry">Reintentar</string>
+    <string name="game_subtitle">TORNEO ARCADE ESCOLAR</string>
+    <string name="character_unknown">Personaje #%1$d</string>
+
+    <!-- States of the list screens -->
+    <string name="state_loading">Conectando con el servidor…</string>
+    <string name="state_stale">Sin conexión: mostrando datos guardados</string>
+    <string name="error_offline">Sin conexión. Revisa tu internet.</string>
+    <string name="error_server">El servidor no respondió. Intenta de nuevo.</string>
+
+    <!-- Login -->
+    <string name="login_google">Iniciar sesión con Google</string>
+    <string name="login_error_no_account">No se pudo usar una cuenta de Google. Revisa las cuentas del teléfono e intenta de nuevo.</string>
+    <string name="login_error_unverified">No se pudo verificar tu cuenta</string>
+    <string name="login_error_offline">Sin conexión</string>
+    <string name="login_error_unknown">Algo salió mal</string>
+
+    <!-- Menu -->
+    <string name="menu_play">JUGAR</string>
+    <string name="menu_ranking">RANKING</string>
+    <string name="menu_history">HISTORIAL</string>
+    <string name="menu_profile">PERFIL</string>
+    <string name="menu_language_cd">Idioma</string>
+
+    <!-- Character and arena selection -->
+    <string name="select_title">ELIGE TU LUCHADOR</string>
+    <string name="select_fight">¡PELEAR!</string>
+    <string name="select_random">Al azar</string>
+    <string name="select_arena_previous_cd">Arena anterior</string>
+    <string name="select_arena_next_cd">Arena siguiente</string>
+
+    <!-- Fight -->
+    <string name="fight_win">¡GANASTE!</string>
+    <string name="fight_lose">PERDISTE</string>
+    <string name="fight_cd_left">Mover a la izquierda</string>
+    <string name="fight_cd_right">Mover a la derecha</string>
+    <string name="fight_cd_block">Bloquear</string>
+    <string name="fight_cd_jump">Saltar</string>
+    <string name="fight_cd_punch">Golpe</string>
+    <string name="fight_cd_kick">Patada</string>
+    <string name="fight_cd_special">Especial</string>
+
+    <!-- Result -->
+    <string name="victory_win">¡VICTORIA!</string>
+    <string name="victory_lose">DERROTA</string>
+    <string name="victory_winner">Ganó: %1$s</string>
+    <string name="victory_rematch">REVANCHA</string>
+    <string name="victory_menu">MENÚ PRINCIPAL</string>
+    <string name="submission_sending">Guardando…</string>
+    <string name="submission_saved">Resultado guardado</string>
+    <string name="submission_saved_offline">Guardado sin conexión. Se enviará después.</string>
+    <string name="submission_failed">No se pudo guardar</string>
+
+    <!-- Ranking -->
+    <string name="ranking_title">RANKING</string>
+    <string name="ranking_refresh">Actualizar</string>
+    <string name="ranking_refreshing">Actualizando…</string>
+    <string name="ranking_empty">Aún no hay peleas registradas</string>
+    <string name="ranking_me">%1$s (tú)</string>
+    <string name="ranking_wins">victorias</string>
+    <string name="ranking_losses">derrotas</string>
+    <string name="ranking_win_rate">ganadas</string>
+
+    <!-- History -->
+    <string name="history_title">HISTORIAL</string>
+    <string name="history_empty">Todavía no has peleado. ¡Ve a jugar!</string>
+    <string name="history_win">VICTORIA</string>
+    <string name="history_lose">DERROTA</string>
+    <string name="history_versus">%1$s vs %2$s</string>
+    <string name="history_hp">Vida %1$d</string>
+    <string name="history_pending">Pendiente</string>
+
+    <!-- Profile -->
+    <string name="profile_title">PERFIL</string>
+    <string name="profile_logout">Cerrar sesión</string>
+    <string name="stats_fights">Peleas</string>
+    <string name="stats_wins">Victorias</string>
+    <string name="stats_losses">Derrotas</string>
+    <string name="stats_win_rate">Ganadas</string>
+    <string name="stats_punches">Golpes</string>
+    <string name="stats_kicks">Patadas</string>
+    <string name="stats_specials">Especiales</string>
+    <string name="stats_blocks">Bloqueos</string>
+    <string name="stats_average_duration">Duración promedio</string>
+    <string name="stats_favorite_character">Personaje favorito</string>
 </resources>
