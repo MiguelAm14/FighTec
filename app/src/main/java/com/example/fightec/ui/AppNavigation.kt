@@ -1,18 +1,50 @@
 package com.example.fightec.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.fightec.entities.GameCatalog
+import com.example.fightec.viewmodels.AuthViewModel
+import com.example.fightec.viewmodels.SessionState
 
 @Composable
-fun AppNavigation() {
-    val nav = rememberNavController()
+fun AppNavigation(auth: AuthViewModel = viewModel(factory = AuthViewModel.Factory)) {
+    val session by auth.session.collectAsState()
 
-    NavHost(navController = nav, startDestination = "menu") {
+    // Wait for the stored token, so the login does not flash for a signed-in user (ops-001, GSI-06).
+    if (session == SessionState.LOADING) {
+        Box(
+            Modifier.fillMaxSize().background(Color(0xFF14121F)),
+            contentAlignment = Alignment.Center
+        ) { CircularProgressIndicator(color = Color(0xFFFFC107)) }
+        return
+    }
+
+    val nav = rememberNavController()
+    val startDestination = rememberSaveable {
+        if (session == SessionState.SIGNED_IN) "menu" else "login"
+    }
+
+    NavHost(navController = nav, startDestination = startDestination) {
+
+        composable("login") {
+            LoginScreen()
+        }
 
         composable("menu") {
             MenuScreen(onPlay = { nav.navigate("select") })
@@ -75,6 +107,21 @@ fun AppNavigation() {
                 },
                 onMenu = { nav.popBackStack("menu", inclusive = false) }
             )
+        }
+    }
+
+    // Keeps the screen in step with the session: signing in opens the menu, and a 401 or a
+    // sign-out goes back to the login with an empty back stack (GSI-04 and GSI-07).
+    LaunchedEffect(session) {
+        val route = nav.currentDestination?.route
+        val target = when {
+            session == SessionState.SIGNED_OUT && route != "login" -> "login"
+            session == SessionState.SIGNED_IN && route == "login" -> "menu"
+            else -> return@LaunchedEffect
+        }
+        nav.navigate(target) {
+            popUpTo(nav.graph.id) { inclusive = true }
+            launchSingleTop = true
         }
     }
 }
