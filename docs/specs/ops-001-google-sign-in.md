@@ -21,7 +21,7 @@ El alumno debe iniciar sesión con su cuenta de Google para que sus peleas cuent
 - Cerrar sesión (la función; el botón está en Perfil, `and-003`).
 
 **No incluye**
-- El *keystore* compartido para que el APK del CI pueda iniciar sesión (fuera de alcance, `docs/PLAN.md` §2).
+- El *keystore* compartido para que el APK del CI pueda iniciar sesión (lo cubre `ops-005`).
 - Entrar sin cuenta (modo invitado).
 
 ## 3. Requisitos
@@ -84,7 +84,7 @@ El ViewModel devuelve el motivo y la pantalla elige el texto. Así `and-005` pue
 - El `idToken` de Google solo se envía al backend; nunca se guarda ni se registra en el log.
 - El JWT se guarda en DataStore, dentro del almacenamiento privado de la app.
 - El Web Client ID no es secreto; el Android Client ID no se usa en el código (Google lo asocia por paquete y SHA-1).
-- El inicio de sesión solo funciona en APKs firmados con un *keystore* cuyo SHA-1 está registrado. Si alguien compila en otra máquina, hay que registrar su SHA-1 (`./gradlew signingReport`).
+- El inicio de sesión solo funciona en APKs firmados con un *keystore* cuyo SHA-1 está registrado. Desde `ops-005` todas las máquinas y el CI firman con la misma llave (`app/fightec-debug.keystore`), así que basta registrar un solo SHA-1 (`./gradlew signingReport`, variante `debug`).
 
 ## 7. Plan de pruebas
 
@@ -123,7 +123,7 @@ El ViewModel devuelve el motivo y la pantalla elige el texto. Así `and-005` pue
 | CA-2 (sin sesión) | ✅ | Emulador Android 15 (Play Store): una instalación sin sesión abre en el login. |
 | CA-3 (sin credencial) | ✅ | Sin cuentas en el emulador, el botón muestra el mensaje y vuelve a estar activo. Cancelar y modo avión quedan pendientes: necesitan que Google ofrezca una cuenta. |
 | CA-4 | ✅ | Con un `DEBUG_TOKEN` inválido la app abre en el menú; `GET /users/me` responde `401`, el token se borra y la app vuelve al login (prueba instrumentada temporal, no se subió). |
-| CA-1 | ⏳ | Google responde `[28444]` (configuración del proyecto en Google Cloud): falta registrar en un Android Client ID el SHA-1 del equipo que compila, o revisar la pantalla de consentimiento. |
+| CA-1 | ⏳ | Google responde `[28444]` (configuración del proyecto en Google Cloud): falta registrar en un Android Client ID el SHA-1 de la llave compartida (`ops-005` §9), o revisar la pantalla de consentimiento. |
 | CA-2 (con sesión) | ⏳ | Depende de CA-1. |
 | CA-5 | ✅ | (2026-12-05, con `and-003`) Sesión de un usuario de prueba contra el backend en local: "Cerrar sesión" llevó al login y "atrás" salió de la app. |
 
