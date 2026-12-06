@@ -1,4 +1,4 @@
-# and-006 · Escenarios 16 bits y selector de escenario
+# and-006 · Escenarios 16 bits, selector de escenario y tamaño de los luchadores
 
 | Campo | Valor |
 |---|---|
@@ -19,6 +19,7 @@ El juego tiene un solo escenario: una foto real de la entrada del ITL (`ed1_entr
 - El escenario actual de la entrada, cambiado a estilo 16 bits y con el mismo ID.
 - Dibujar los escenarios sin suavizado, igual que los sprites.
 - Un selector de escenario en la pantalla de selección, con la opción "Al azar".
+- Emparejar el tamaño de los sprites de los luchadores, que sobre los escenarios nuevos se notaba muy distinto.
 
 **No incluye**
 - Cambios en el backend o en el contrato: `arenaId` ya acepta cualquier entero `≥ 1` (`API_CONTRACT.md`).
@@ -35,6 +36,7 @@ El juego tiene un solo escenario: una foto real de la entrada del ITL (`ed1_entr
 | `ARENA-03` | La pantalla de selección permite recorrer las opciones con ◀ ▶. Cada opción muestra una miniatura y el nombre. La primera opción es "Al azar" y es la que aparece seleccionada al entrar. La elección se conserva al volver de la pelea a la selección. |
 | `ARENA-04` | Con "Al azar", el escenario se elige al tocar "¡PELEAR!", entre todos los del catálogo. La revancha usa el mismo escenario de la pelea anterior. |
 | `ARENA-05` | La pelea envía al servidor el `arenaId` del escenario que se jugó, nunca un valor especial para "Al azar". |
+| `ARENA-06` | Los luchadores se ven de estatura parecida y con los pies sobre la misma línea, en la pelea, en la selección y en la victoria. Cada sprite es un PNG cuadrado, sin margen de sobra arriba o a los lados, con los pies a 2% del borde de abajo. Los píxeles del dibujo no se reescalan. |
 
 **Escenarios**
 
@@ -58,6 +60,7 @@ entities/GameCatalog.kt                               # mod: 7 arenas y randomAr
 ui/FightArenaScreen.kt                                # mod: fondo con FilterQuality.None
 ui/CharacterSelectScreen.kt                           # mod: selector con "Al azar"
 ui/AppNavigation.kt                                   # mod: resuelve "Al azar" antes de navegar
+app/src/main/res/drawable/{lamia,ulloa,oswi,oswi_qt,chespi}_*.png  # mod: lienzo cuadrado y ajustado (ARENA-06)
 test/.../entities/GameCatalogTest.kt                  # nuevo
 ```
 
@@ -66,6 +69,7 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
 - **20:9 con margen.** Los escenarios se diseñaron para 20:9. En pantallas 16:9, `ContentScale.Crop` recorta los lados, que solo tienen público y fondo.
 - **Zonas libres.** Los alumnos del fondo están detrás de la línea donde pisan los luchadores (90dp desde abajo) y fuera de la franja de los botones.
 - **"Al azar" se resuelve en la navegación**, igual que el rival al azar. `CharacterSelectScreen` entrega `arenaId: Int?` (`null` es "Al azar") y `AppNavigation` elige el escenario con `GameCatalog.randomArena()`. Así la ruta `fight/{playerId}/{enemyId}/{arenaId}` y lo que se envía al servidor no cambian (`ARENA-05`).
+- **Tamaño de los luchadores.** Cada sprite tenía un lienzo y un margen distintos: Lamia ocupaba el 62% del cuadro y flotaba un 19% sobre el piso, mientras que Chespi y Captain QT ocupaban el 97%. Como `FighterSprite` ajusta cada imagen a un cuadro del mismo tamaño, el margen decidía la estatura. Se recortó el espacio vacío y se puso cada figura en un lienzo cuadrado cuyo lado sale de la altura deseada: unos 0.80 a 0.88 del cuadro de pie, y más en las poses con brazos o accesorios arriba, para que el cuerpo no cambie de tamaño entre poses. El código no cambia.
 - **Origen del arte.** Las imágenes se hicieron con un script de Python (Pillow y OpenCV) a partir de fotos del campus. El script recorta, quita personas reconocibles, expande a 20:9, reduce a una paleta de 32 colores con tramado y dibuja encima el pixel art (alumnos, mantas, gradas). El script y las fotos no van en el repositorio.
 
 ## 5. Criterios de aceptación
@@ -74,6 +78,7 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
 - **CA-3** (`ARENA-03`): **Dado** que se abre la selección, **entonces** aparece "Al azar", y ◀ ▶ recorren las 8 opciones en círculo, con miniatura y nombre.
 - **CA-4** (`ARENA-04`, `ARENA-05`): **Dado** "Al azar", **cuando** se juegan varias peleas, **entonces** salen escenarios distintos del catálogo, la revancha repite el escenario y el `arenaId` enviado está entre 1 y 7.
 - **CA-5** (`ARENA-03`, `ARENA-04`): **Dado** un escenario elegido, **cuando** se pelea, **entonces** la pelea usa ese escenario, y al volver a la selección sigue elegido.
+- **CA-6** (`ARENA-06`): **Dado** cualquier par de luchadores, **cuando** pelean o aparecen en la selección, **entonces** se ven de estatura parecida y ninguno flota sobre la línea del piso.
 
 ## 6. Seguridad y no funcionales
 - **Personas reales.** Las fotos no muestran personas reconocibles: se borraron las que se veían de cerca. Las que quedan miden unos pocos píxeles.
@@ -88,12 +93,14 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
 | `GameCatalogTest.randomArena_returnsCatalogArenas` | unitaria | CA-4 |
 | Recorrer el selector y pelear en cada escenario | manual | CA-2, CA-3, CA-5 |
 | Varias peleas con "Al azar" y una revancha | manual | CA-4 |
+| Hoja con los 15 sprites sobre la línea del piso, y selección y pelea en el emulador | manual | CA-6 |
 
 ## 8. Tareas
 - [x] Spec aprobada
 - [x] Imágenes y catálogo (`ARENA-01`, `ARENA-02`)
 - [x] Fondo sin suavizado (`ARENA-02`)
 - [x] Selector con "Al azar" (`ARENA-03`, `ARENA-04`, `ARENA-05`)
+- [x] Tamaño de los luchadores (`ARENA-06`)
 - [x] Pruebas en verde
 - [x] Entrada en `docs/PROMPTS.md`
 - [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
@@ -106,6 +113,7 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
   - CA-2: "Diamante al Ocaso" llena la pantalla, con los píxeles nítidos.
   - CA-5: la revancha repite el escenario, y al volver con "atrás" el escenario sigue elegido.
   - CA-4 (en el emulador): seis peleas con "Al azar" dieron Puerta del Tec, Cristal al Atardecer (dos veces), Pasillo del 19, Lab 404 y La Tolvanera. En la tabla `pending_fights`, la pelea de béisbol quedó con `arenaId = 6` y una al azar en La Tolvanera con `arenaId = 5`.
+- CA-6: en la selección los cinco luchadores se ven de la misma estatura, y en la pelea Lamia y Ulloa quedan parejos. Los sprites siguen en `drawable/`, sin cambiar de carpeta, para no tocar cómo los decodifica Android.
 - **Pendiente:** no se probó en un teléfono 16:9, donde `ContentScale.Crop` recorta un poco los lados.
 - **Entorno local:** Gradle tomaba el JRE de la extensión de Java de VS Code, que no trae `jlink`, y fallaba la compilación. Se compiló con el JDK 25 que Gradle descarga en `~/.gradle/jdks`. Esto no afecta al CI.
 
@@ -115,3 +123,4 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
 |---|---|---|---|
 | v0.1 | 2026-12-06 | Persona 1 (con Claude Code) | Borrador inicial, aprobado por Persona 1 a partir de los escenarios que eligió. Persona 2 lo revisa en el PR. |
 | v0.2 | 2026-12-06 | Persona 1 (con Claude Code) | Implementada: tareas marcadas y notas de verificación. Los requisitos no cambian. |
+| v0.3 | 2026-12-06 | Persona 1 (con Claude Code) | Se agrega `ARENA-06` (tamaño de los luchadores), a pedido de Persona 1 al ver los escenarios en el emulador. |
