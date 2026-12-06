@@ -1,7 +1,5 @@
 package com.example.fightec.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -20,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,12 +23,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.fightec.entities.RankingEntry
 import com.example.fightec.ui.components.Accent
-import com.example.fightec.ui.components.CardBackground
 import com.example.fightec.ui.components.EmptyView
 import com.example.fightec.ui.components.InitialAvatar
 import com.example.fightec.ui.components.MutedText
 import com.example.fightec.ui.components.ScreenFrame
+import com.example.fightec.ui.components.SmallButtonPadding
 import com.example.fightec.ui.components.StateContent
+import com.example.fightec.ui.components.listCard
 import com.example.fightec.ui.components.formatPercent
 import com.example.fightec.viewmodels.RankingViewModel
 
@@ -49,9 +45,12 @@ fun RankingScreen(
         title = "RANKING",
         onBack = onBack,
         action = {
-            Button(onClick = vm::load, enabled = !refreshing) {
-                Text(if (refreshing) "Actualizando…" else "Actualizar")
-            }
+            PixelButton(
+                if (refreshing) "Actualizando…" else "Actualizar",
+                onClick = vm::load,
+                enabled = !refreshing,
+                contentPadding = SmallButtonPadding
+            )
         }
     ) {
         StateContent(state, onRetry = vm::load) { data ->
@@ -70,29 +69,19 @@ fun RankingScreen(
 
 @Composable
 private fun RankingRow(entry: RankingEntry, isMe: Boolean) {
-    val shape = RoundedCornerShape(8.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (isMe) Color(0xFF3D3560) else CardBackground, shape)
-            .then(if (isMe) Modifier.border(2.dp, Accent, shape) else Modifier)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .listCard(highlight = isMe)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            "${entry.position}",
-            color = Accent,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.width(40.dp)
-        )
+        Text("${entry.position}", style = pixelTextStyle(16.sp, Accent), modifier = Modifier.width(48.dp))
         InitialAvatar(entry.name)
         Spacer(Modifier.width(12.dp))
         Text(
             if (isMe) "${entry.name} (tú)" else entry.name,
-            color = Color.White,
-            fontSize = 18.sp,
-            fontWeight = if (isMe) FontWeight.Bold else FontWeight.Normal,
+            style = pixelTextStyle(12.sp, if (isMe) Accent else Color.White),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -105,7 +94,7 @@ private fun RankingRow(entry: RankingEntry, isMe: Boolean) {
 
 @Composable
 private fun Figure(value: String, label: String) {
-    Text(value, color = Color.White, fontSize = 18.sp, textAlign = TextAlign.End, modifier = Modifier.width(52.dp))
-    Spacer(Modifier.width(6.dp))
-    Text(label, color = MutedText, fontSize = 13.sp, modifier = Modifier.width(66.dp))
+    Text(value, style = pixelTextStyle(12.sp), textAlign = TextAlign.End, modifier = Modifier.width(56.dp))
+    Spacer(Modifier.width(8.dp))
+    Text(label, style = pixelTextStyle(8.sp, MutedText), modifier = Modifier.width(80.dp))
 }

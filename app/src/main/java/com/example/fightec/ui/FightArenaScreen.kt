@@ -14,10 +14,11 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -82,18 +83,25 @@ fun FightArenaScreen(
             )
         }
 
-        // Barras de vida y energía
+        // Barras de vida y energía, con el nombre de cada luchador (and-007, MENU-10).
+        // Las del rival se vacían hacia la derecha, como en los juegos de pelea.
         Row(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                StatBar(player.hp, Color.Red, 16.dp)
-                StatBar(player.energy, Color(0xFFFFC107), 8.dp)
+                Text(playerChar.name, style = pixelTextStyle(10.sp))
+                StatBar(player.hp, Color(0xFFE8382E), 18.dp)
+                StatBar(player.energy, PixelYellow, 10.dp, modifier = Modifier.fillMaxWidth(0.6f))
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                StatBar(enemy.hp, Color.Red, 16.dp)
-                StatBar(enemy.energy, Color(0xFFFFC107), 8.dp)
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(enemyChar.name, style = pixelTextStyle(10.sp))
+                StatBar(enemy.hp, Color(0xFFE8382E), 18.dp, fromRight = true)
+                StatBar(enemy.energy, PixelYellow, 10.dp, fromRight = true, modifier = Modifier.fillMaxWidth(0.6f))
             }
         }
 
@@ -128,14 +136,11 @@ fun FightArenaScreen(
         if (winner != null) {
             Text(
                 if (winner == Winner.PLAYER) "¡GANASTE!" else "PERDISTE",
-                color = Color.White,
-                fontSize = 44.sp,
-                fontWeight = FontWeight.Bold,
+                style = pixelTextStyle(32.sp, if (winner == Winner.PLAYER) PixelYellow else Color(0xFFFF6B5E)),
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 60.dp)
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .padding(horizontal = 32.dp, vertical = 12.dp)
+                    .align(Alignment.Center)
+                    .pixelPanel()
+                    .padding(horizontal = 32.dp, vertical = 20.dp)
             )
         }
     }
@@ -191,10 +196,27 @@ private fun BoxScope.FighterSprite(
 /** How much larger the sprite is drawn than the fighter's box (ARENA-06). */
 private const val SPRITE_SCALE = 1.3f
 
+/** A pixel bar: dark outline, empty part, fill with a light top line. [fromRight] fills it from the right. */
 @Composable
-private fun StatBar(value: Int, color: Color, height: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(height).background(Color.DarkGray)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(value / 100f).background(color))
+private fun StatBar(value: Int, color: Color, height: Dp, modifier: Modifier = Modifier, fromRight: Boolean = false) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(PixelOutline)
+            .padding(3.dp)
+            .background(Color(0xFF3A3450)),
+        contentAlignment = if (fromRight) Alignment.CenterEnd else Alignment.CenterStart
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(value / 100f)
+                .background(color)
+                .drawBehind {
+                    drawRect(Color.White.copy(alpha = 0.35f), size = Size(size.width, size.height / 3))
+                }
+        )
     }
 }
 
@@ -205,10 +227,11 @@ private fun HoldButton(
     background: Color = Color.Black.copy(alpha = 0.5f),
     onPress: (Boolean) -> Unit
 ) {
+    // Same outline as the pixel buttons, see-through so the fight shows behind (MENU-10)
     Box(
         modifier = modifier
             .size(72.dp)
-            .background(background)
+            .pixelPanel(fill = background, border = PixelOutline.copy(alpha = 0.8f))
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     onPress(true)

@@ -3,7 +3,6 @@ package com.example.fightec.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,7 +30,7 @@ fun AppNavigation(auth: AuthViewModel = viewModel(factory = AuthViewModel.Factor
         Box(
             Modifier.fillMaxSize().background(Color(0xFF14121F)),
             contentAlignment = Alignment.Center
-        ) { CircularProgressIndicator(color = Color(0xFFFFC107)) }
+        ) { PixelLoader() }
         return
     }
 
@@ -124,6 +123,7 @@ fun AppNavigation(auth: AuthViewModel = viewModel(factory = AuthViewModel.Factor
             VictoryScreen(
                 playerChar = GameCatalog.character(playerId),
                 enemyChar = GameCatalog.character(enemyId),
+                arena = GameCatalog.arena(arenaId),
                 playerWon = playerWon,
                 onRematch = {
                     nav.navigate("fight/$playerId/$enemyId/$arenaId") { popUpTo("select") }
