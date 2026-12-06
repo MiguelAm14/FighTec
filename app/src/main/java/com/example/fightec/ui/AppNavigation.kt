@@ -72,8 +72,11 @@ fun AppNavigation(auth: AuthViewModel = viewModel(factory = AuthViewModel.Factor
 
         composable("select") {
             CharacterSelectScreen(
-                onFight = { playerId, arenaId ->
+                onFight = { playerId, chosenArenaId ->
                     val enemyId = GameCatalog.characters.filter { it.id != playerId }.random().id
+                    // "Al azar" is resolved here, so the route and the API get a real arenaId
+                    // and the rematch repeats it (and-006, ARENA-04 and ARENA-05).
+                    val arenaId = chosenArenaId ?: GameCatalog.randomArena().id
                     nav.navigate("fight/$playerId/$enemyId/$arenaId")
                 },
                 onBack = { nav.popBackStack() }

@@ -9,6 +9,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,22 +18,21 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.fightec.entities.CharacterInfo
 import com.example.fightec.entities.GameCatalog
 
+/** [onFight] gets the chosen arena's ID, or null for "Al azar" (and-006, ARENA-04). */
 @Composable
 fun CharacterSelectScreen(
-    onFight: (playerId: Int, arenaId: Int) -> Unit,
+    onFight: (playerId: Int, arenaId: Int?) -> Unit,
     onBack: () -> Unit
 ) {
     var selectedId by remember { mutableIntStateOf(GameCatalog.characters.first().id) }
-    var arenaIndex by remember { mutableIntStateOf(0) }
-    val arenas = GameCatalog.arenas
-    val arena = arenas[arenaIndex]
+    // 0 is "Al azar"; n is GameCatalog.arenas[n - 1]. Saveable, so it survives the fight (ARENA-03).
+    var arenaChoice by rememberSaveable { mutableIntStateOf(0) }
 
     Column(
         Modifier.fillMaxSize().background(Color(0xFF14121F)).padding(16.dp),
@@ -65,29 +65,50 @@ fun CharacterSelectScreen(
 
             Spacer(Modifier.weight(1f))
 
-            if (arenas.size > 1) {
-                TextButton(onClick = { arenaIndex = (arenaIndex - 1 + arenas.size) % arenas.size }) {
-                    Text("◀", color = Color.White, fontSize = 20.sp)
-                }
-            }
-            Image(
-                painter = painterResource(arena.image),
-                contentDescription = arena.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.width(96.dp).height(54.dp)
-            )
-            Text(arena.name, color = Color.White, fontSize = 16.sp)
-            if (arenas.size > 1) {
-                TextButton(onClick = { arenaIndex = (arenaIndex + 1) % arenas.size }) {
-                    Text("▶", color = Color.White, fontSize = 20.sp)
-                }
-            }
+            ArenaPicker(choice = arenaChoice, onChoice = { arenaChoice = it })
 
             Spacer(Modifier.weight(1f))
 
-            Button(onClick = { onFight(selectedId, arena.id) }) {
+            Button(onClick = {
+                onFight(selectedId, GameCatalog.arenas.getOrNull(arenaChoice - 1)?.id)
+            }) {
                 Text("¡PELEAR!", fontSize = 18.sp)
             }
+        }
+    }
+}
+
+/** ◀ thumbnail + name ▶ over "Al azar" and every arena, in a loop (ARENA-03). */
+@Composable
+private fun ArenaPicker(choice: Int, onChoice: (Int) -> Unit) {
+    val arenas = GameCatalog.arenas
+    val options = arenas.size + 1
+    val arena = arenas.getOrNull(choice - 1)
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = { onChoice((choice - 1 + options) % options) }) {
+            Text("◀", color = Color.White, fontSize = 20.sp)
+        }
+        Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // 120x54 dp keeps the arenas' 20:9 shape
+            val thumb = Modifier.width(120.dp).height(54.dp).border(2.dp, Color(0xFFFFC107))
+            if (arena == null) {
+                Box(thumb.background(Color.White.copy(alpha = 0.07f)), contentAlignment = Alignment.Center) {
+                    Text("?", color = Color(0xFFFFC107), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Image(
+                    bitmap = ImageBitmap.imageResource(arena.image),
+                    contentDescription = arena.name,
+                    filterQuality = FilterQuality.None,
+                    contentScale = ContentScale.Crop,
+                    modifier = thumb
+                )
+            }
+            Text(arena?.name ?: "Al azar", color = Color.White, fontSize = 13.sp, maxLines = 1)
+        }
+        TextButton(onClick = { onChoice((choice + 1) % options) }) {
+            Text("▶", color = Color.White, fontSize = 20.sp)
         }
     }
 }
