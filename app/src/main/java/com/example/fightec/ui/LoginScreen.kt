@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,13 +44,14 @@ fun LoginScreen(vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)) 
                 Text("Iniciar sesión con Google", fontSize = 18.sp)
             }
             Spacer(Modifier.height(16.dp))
-            Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.height(48.dp).padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
                 when (val current = state) {
                     LoginUiState.Loading -> CircularProgressIndicator(color = Color(0xFFFFC107))
                     is LoginUiState.Error -> Text(
                         errorMessage(current.reason),
                         color = Color(0xFFE53935),
-                        fontSize = 16.sp
+                        fontSize = 16.sp,
+                        textAlign = TextAlign.Center
                     )
                     LoginUiState.Idle -> Unit
                 }
@@ -58,7 +61,9 @@ fun LoginScreen(vm: AuthViewModel = viewModel(factory = AuthViewModel.Factory)) 
 }
 
 private fun errorMessage(reason: LoginError) = when (reason) {
-    LoginError.NO_ACCOUNT -> "Agrega una cuenta de Google al teléfono"
+    // Google also answers "no credential" when an account needs attention or the Cloud
+    // project is misconfigured, so the text must not claim that there is no account.
+    LoginError.NO_ACCOUNT -> "No se pudo usar una cuenta de Google. Revisa las cuentas del teléfono e intenta de nuevo."
     LoginError.UNVERIFIED -> "No se pudo verificar tu cuenta"
     LoginError.OFFLINE -> "Sin conexión"
     LoginError.UNKNOWN -> "Algo salió mal"
