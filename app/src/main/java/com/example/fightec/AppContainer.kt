@@ -11,6 +11,7 @@ import com.example.fightec.services.AuthInterceptor
 import com.example.fightec.services.GoogleSignInClient
 import com.example.fightec.services.RetrofitClient
 import com.example.fightec.services.TokenStore
+import com.example.fightec.services.local.AppDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +32,8 @@ class AppContainer(context: Context) {
         authInterceptor = AuthInterceptor(tokenStore),
         enableLogging = BuildConfig.DEBUG
     )
+
+    private val database = AppDatabase.create(context)
 
     val authRepository =
         AuthRepository(api, tokenStore, GoogleSignInClient(context, BuildConfig.WEB_CLIENT_ID))
