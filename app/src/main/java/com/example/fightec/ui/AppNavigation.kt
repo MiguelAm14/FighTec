@@ -47,7 +47,27 @@ fun AppNavigation(auth: AuthViewModel = viewModel(factory = AuthViewModel.Factor
         }
 
         composable("menu") {
-            MenuScreen(onPlay = { nav.navigate("select") })
+            MenuScreen(
+                onPlay = { nav.navigate("select") },
+                onRanking = { nav.navigate("ranking") { launchSingleTop = true } },
+                onHistory = { nav.navigate("history") { launchSingleTop = true } },
+                onProfile = { nav.navigate("profile") { launchSingleTop = true } }
+            )
+        }
+
+        // "Atrás" names the menu, so a double tap cannot pop it too (and-003, SCREENS-01).
+        val backToMenu: () -> Unit = { nav.popBackStack("menu", inclusive = false) }
+
+        composable("ranking") {
+            RankingScreen(onBack = backToMenu)
+        }
+
+        composable("history") {
+            HistoryScreen(onBack = backToMenu)
+        }
+
+        composable("profile") {
+            ProfileScreen(onBack = backToMenu)
         }
 
         composable("select") {

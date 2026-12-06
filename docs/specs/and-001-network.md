@@ -140,7 +140,7 @@ sealed interface ApiResult<out T> {
 | CA-1 | ✅ | `./gradlew assembleDebug testDebugUnitTest` en verde; no quedan versiones escritas en `app/build.gradle.kts`. |
 | CA-3 (endpoints públicos), CA-4 (mapeo), CA-5 | ✅ | Prueba temporal en la JVM contra `https://fightec-api.onrender.com` (no se subió): `GET /health` → `Success` con los tres checks; `GET /ranking` → `Success` con `avatarUrl: null` sin error; `GET /users/me` con un token inválido y `GET /fights/me` sin token → `Unauthorized`; `GET /ranking?limit=0` → `HttpError(422, null)`; un host inexistente → `NetworkError`. |
 | CA-4 (token borrado), CA-5, CA-6 | ✅ | Emulador Android 15, prueba instrumentada temporal (no se subió) con un `DEBUG_TOKEN` inválido: `GET /users/me` → `Unauthorized` y el token pasa a `null`; en modo avión, `NetworkError` sin cierre; el log muestra `Authorization: ██` y el token no aparece. Esa petición tardó 33 s con Render dormido. |
-| CA-2 | ⏳ | Necesita un token válido (login real, `ops-001` CA-1, o `create_test_user.py`). En `release`, que `DEBUG_TOKEN` sea `""` se garantiza en `app/build.gradle.kts`. |
+| CA-2 | ✅ | (2026-12-05, con `and-003`) Con un `DEBUG_TOKEN` de un usuario de prueba y el backend en local, `GET /users/me` respondió `200` con ese usuario. En `release`, que `DEBUG_TOKEN` sea `""` se garantiza en `app/build.gradle.kts`. |
 
 ## 10. Historial de revisiones
 

@@ -26,6 +26,14 @@ inline fun <T, R> ApiResult<T>.map(transform: (T) -> R): ApiResult<R> = when (th
     is ApiResult.HttpError -> this
 }
 
+/** Like [map], for a transformation that needs a second call. */
+inline fun <T, R> ApiResult<T>.flatMap(transform: (T) -> ApiResult<R>): ApiResult<R> = when (this) {
+    is ApiResult.Success -> transform(data)
+    is ApiResult.Unauthorized -> this
+    is ApiResult.NetworkError -> this
+    is ApiResult.HttpError -> this
+}
+
 suspend fun <T> safeApiCall(call: suspend () -> Response<T>): ApiResult<T> = try {
     val response = call()
     val body = response.body()

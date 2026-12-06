@@ -114,7 +114,7 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 - [x] `FightResult`, `FightStats`, `FightSubmitter` y cambios de constructor (`COUNT-05`, `COUNT-09`)
 - [x] Contadores, reloj y envío único (`COUNT-01` a `COUNT-04`, `COUNT-06`)
 - [x] `lastSubmission`, `VictoryViewModel` y `VictoryScreen` (`COUNT-07`, `COUNT-08`)
-- [ ] CA-6 en dispositivo (hecho en emulador sin conexión; falta con la API)
+- [ ] CA-6 en dispositivo (hecho en emulador sin conexión y con la API local; falta contra Render)
 - [x] Entrada en `docs/PROMPTS.md`
 
 **Persona 2**
@@ -137,7 +137,8 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 | Compilación | ✅ | `./gradlew testDebugUnitTest assembleDebug` e `installDebug` en verde. |
 | CA-1 a CA-5 | ✅ | Pruebas unitarias temporales (no se subieron; las definitivas son de Persona 2, §7). |
 | CA-6 (modo avión) | ✅ | Emulador Android 15: tras una revancha se envió un solo `POST /fights` con `punches: 2`, `kicks: 1`, `specials: 0`, `blocks: 5`, `durationSec: 22`, `hpLeft: 0` y la victoria mostró "No se pudo guardar". |
-| CA-6 (con la API) | ⏳ | Necesita una sesión válida: depende de `ops-001` CA-1. |
+| CA-6 (con la API, en local) | ✅ | Con el backend en local y un usuario de prueba: `202`, la victoria mostró "Resultado guardado" y la pelea apareció en el historial y en el ranking. |
+| CA-6 (contra Render) | ⏳ | Necesita una sesión real: depende de `ops-001` CA-1. |
 
 ## 10. Historial de revisiones
 

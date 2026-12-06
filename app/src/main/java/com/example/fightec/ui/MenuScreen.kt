@@ -1,8 +1,10 @@
 package com.example.fightec.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -17,7 +19,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun MenuScreen(onPlay: () -> Unit) {
+fun MenuScreen(
+    onPlay: () -> Unit,
+    onRanking: () -> Unit,
+    onHistory: () -> Unit,
+    onProfile: () -> Unit
+) {
     Box(
         Modifier.fillMaxSize().background(Color(0xFF14121F)),
         contentAlignment = Alignment.Center
@@ -27,6 +34,12 @@ fun MenuScreen(onPlay: () -> Unit) {
             Text("Torneo Arcade Escolar", color = Color.White, fontSize = 18.sp)
             Spacer(Modifier.height(32.dp))
             Button(onClick = onPlay) { Text("JUGAR", fontSize = 22.sp) }
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = onRanking) { Text("RANKING") }
+                Button(onClick = onHistory) { Text("HISTORIAL") }
+                Button(onClick = onProfile) { Text("PERFIL") }
+            }
         }
     }
 }
