@@ -206,7 +206,7 @@ Las cinco specs de Persona 1 están **Implementadas**. Ninguna pasa todavía a *
 | 2 | `ops-001-google-sign-in` | #11 | `feature/google-login` | la de #10 |
 | 3 | `and-002-fight-stats` | #12 | `feature/fight-stats` | la de #11 |
 | 4 | `and-003-screens` | #13 | `feature/android-screens` | la de #12 |
-| 5 | `and-004-room` y este cierre | el siguiente | `feature/android-room` | la de #13 |
+| 5 | `and-004-room` y este cierre | #14 | `feature/android-room` | la de #13 |
 
 Los PR están encadenados porque cada uno necesita el anterior. Para fusionarlos:
 1. Fusionar solo el PR cuya base sea `main`, con **Create a merge commit**. Al borrarse su rama, GitHub cambia solo la base del siguiente a `main`.
