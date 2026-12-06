@@ -8,6 +8,7 @@ import com.example.fightec.repositories.FightRepository
 import com.example.fightec.repositories.RankingRepository
 import com.example.fightec.repositories.UserRepository
 import com.example.fightec.services.AuthInterceptor
+import com.example.fightec.services.GoogleSignInClient
 import com.example.fightec.services.RetrofitClient
 import com.example.fightec.services.TokenStore
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +32,8 @@ class AppContainer(context: Context) {
         enableLogging = BuildConfig.DEBUG
     )
 
-    val authRepository = AuthRepository(api, tokenStore)
+    val authRepository =
+        AuthRepository(api, tokenStore, GoogleSignInClient(context, BuildConfig.WEB_CLIENT_ID))
     val userRepository = UserRepository(api)
     val fightRepository = FightRepository(api)
     val rankingRepository = RankingRepository(api)
