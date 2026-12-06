@@ -668,4 +668,48 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 
 | ID | Fecha | Herramienta | Tema | Spec / rama |
 |---|---|---|---|---|
-| | | | | |
+| P2-001 | 2026-12-06 | Claude Code (Claude Sonnet 5.5) | Llave de firma compartida para el login con Google (`ops-005`) | `docs/backend-handoff` |
+| P2-002 | 2026-12-06 | Claude Code (Claude Sonnet 5.5) | Limpieza del repositorio (`ops-002`) y entrega del backend: README y contrato (`be-008`) | `docs/handoff-implementation` |
+
+### P2-001 · 2026-12-06 · Claude Code (Claude Sonnet 5.5)
+- **Spec / rama:** [`ops-005-shared-debug-key`](specs/ops-005-shared-debug-key.md) / `docs/backend-handoff` (PR #17).
+- **Objetivo:** que el login con Google funcione en cualquier computadora y en el APK descargado de *Releases*, sin crear un cliente de Google por cada llave.
+- **Técnica de prompting:**
+  - Primero se preguntó cómo estaba el login y se comparó el problema de fondo (cada máquina firma con su propia llave de *debug*) con las opciones: un cliente por llave, o una llave compartida.
+  - Se pidió explicar qué riesgo tiene subir la llave al repositorio antes de decidir.
+  - Spec antes que código; la llave y la configuración, en commits separados y con el mismo SHA-1 comprobado con `signingReport` y `apksigner`.
+- **Prompt:** (literal) "lo puedes hacer pero en esta misma y rama y usando c0razon-de-lavadora como autor? por favor"
+- **Resultado:**
+  - `app/fightec-debug.keystore` (alias `fightec`, válida hasta 2054) y `signingConfigs.debug` en `app/build.gradle.kts`.
+  - El SHA-1 queda anotado en la spec (§9) y `ops-001` ya apunta a `ops-005`.
+  - Probado en el emulador: el login con Google responde `200` con la llave compartida.
+- **Correcciones humanas:** Persona 1 cambió el SHA-1 del cliente Android en Google Cloud y agregó una cuenta al emulador para la prueba.
+- **Correcciones de la IA:**
+  - El primer toque en el botón falló: Credential Manager espera 3 s y Google respondió tarde. El segundo toque funcionó.
+  - La app entraba sola por el `DEBUG_TOKEN`; hubo que cerrar sesión para ver el botón de Google.
+- **Decisiones propias de la IA, a validar:** la llave va en el repositorio con contraseña `android` (es de *debug*, no protege datos), y `release.yml` no cambia porque ya compila con `assembleDebug`.
+- **Lecciones:** el SHA-1 no es un secreto; lo sensible sería una llave de *release*, que nunca se sube.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P2-002 · 2026-12-06 · Claude Code (Claude Sonnet 5.5)
+- **Spec / rama:** [`ops-002-git-rules`](specs/ops-002-git-rules.md) y [`be-008-handoff`](specs/be-008-handoff.md) / `docs/handoff-implementation`.
+- **Objetivo:** dejar el repositorio limpio (sin `.idea/`, con `CLAUDE.md`) y la entrega del backend documentada: README raíz, contrato aprobado y sin menciones a Postman.
+- **Técnica de prompting:**
+  - Las specs se aprobaron en el PR #17; la implementación va en una rama nueva porque ese PR se fusionó antes de hacerla.
+  - Un commit por requisito, con su etiqueta, y revisión de cada diff antes del commit.
+  - Verificación de los criterios con búsquedas: "postman" y las cadenas de conexión en lo que cambió, y los enlaces del README con `curl`.
+- **Prompt:** (literal) "ok muy bien, entonces continuemos con lo de persona 2"
+- **Resultado:**
+  - `.idea/` fuera del control de versiones y `/.idea/` en `.gitignore`.
+  - `CLAUDE.md` en la raíz, enlazado desde la guía.
+  - README raíz con qué es FighTec, arquitectura, enlaces (API, Swagger, `/health`, *Releases*), cómo correr y cómo usar el usuario de prueba, sin tokens.
+  - Contrato v1.0.2: aprobado, URL de producción, §8 al día, §9 con las cuatro decisiones.
+  - Postman solo queda en este registro y en la spec de `be-008`.
+- **Correcciones humanas:** *(pendiente de la revisión de Persona 1)*
+- **Correcciones de la IA:**
+  - El primer borrador del README anunciaba "Español e inglés", que todavía no existe (`and-005`); se quitó.
+  - `create_test_user.py` también nombraba a Postman, en un mensaje de consola; se cambió el texto sin tocar la lógica.
+  - La arquitectura del README se corrigió para mostrar que el consumidor guarda en PostgreSQL y en MongoDB.
+- **Decisiones propias de la IA, a validar:** el README resume y enlaza en lugar de repetir `backend/README.md`; `CLAUDE.md` cabe en una página.
+- **Lecciones:** si un PR se fusiona antes de implementar, las specs quedan aprobadas pero sin cumplir: conviene revisar el índice antes de seguir.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
