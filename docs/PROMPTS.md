@@ -421,6 +421,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-005 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Pantallas de Ranking, Historial y Perfil (`and-003`) | `feature/android-screens` |
 | P1-006 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Caché y peleas pendientes con Room (`and-004`) y cierre de Persona 1 | `feature/android-room` |
 | P1-007 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Siete escenarios 16 bits, selector con "Al azar" y tamaño de los luchadores (`and-006`) | `feature/android-arenas` |
+| P1-008 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Menú de inicio estilo 16 bits (`and-007`) | `feature/android-arenas` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -628,6 +629,31 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 - **Lecciones:**
   - Con arte, revisar hojas de contacto con los luchadores y los botones encima evita sorpresas de composición en el juego.
   - El modo avión con un token falso permite probar la pelea completa sin tocar producción.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-008 · 2026-12-06 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`and-007-retro-menu`](specs/and-007-retro-menu.md) / `feature/android-arenas` (la misma rama de `and-006`, a pedido de Persona 1).
+- **Objetivo:** que el menú de inicio se vea como la pantalla de título de un juego 16 bits.
+- **Técnica de prompting:**
+  - Propuesta corta antes de programar: fondo de escenario, logo pixel, luchadores, botones pixelados y fuente pixel.
+  - Fuente libre descargada del repositorio público de Google Fonts, con su licencia. Se revisó que tuviera los caracteres del español.
+  - Logo generado con Python y revisado en una vista ampliada antes de llevarlo a la app.
+  - Revisión en el emulador que Persona 1 tenía abierto, con capturas del menú en reposo y con un botón presionado.
+- **Prompt:** (literal) "aprovechando que la rama es de features de Ui, puedes tambien mejorar el menu de inicio? que se vea mas de juego y mas estilo 16 bits"
+- **Resultado:**
+  - `Retro.kt` con `PixelFont`, `PixelButton` y `Modifier.scanlines()`, para reutilizar en otras pantallas.
+  - Menú con escenario y luchadores al azar, logo "FIGHTEC" en pixel art, botones que se hunden y un cursor que parpadea junto a JUGAR.
+  - CA-1 a CA-5 verificados (detalle en la spec, §9).
+- **Correcciones humanas:** ninguna sobre `and-007` hasta ahora.
+- **Correcciones de la IA:**
+  - La flecha ▶ de la fuente se veía deforme; se cambió por un triángulo dibujado con `Canvas`.
+  - `maxWidth` no se podía leer dentro de `with(LocalDensity.current)` y la compilación falló; se leyó antes.
+- **Decisiones propias de la IA, a validar:**
+  - La fuente Press Start 2P y la paleta: JUGAR rojo, los demás azules y el subtítulo amarillo.
+  - Escenario y luchadores al azar en cada apertura de la app.
+  - Botones sin efecto *ripple*.
+  - No cambiar todavía las otras pantallas.
+- **Lecciones:** dejar los textos como texto, con una fuente pixel, y no como imágenes mantiene abierta la traducción de `and-005`.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---
