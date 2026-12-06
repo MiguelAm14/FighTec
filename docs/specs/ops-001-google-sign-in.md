@@ -74,7 +74,7 @@ El ViewModel devuelve el motivo y la pantalla elige el texto. Así `and-005` pue
 - **Dependencias:** `androidx.credentials`, `credentials-play-services-auth` y `googleid` ya quedan en `and-001`.
 
 ## 5. Criterios de aceptación
-- **CA-1** (`GSI-01` a `GSI-04`): **Dado** un teléfono con una cuenta de Google y un APK compilado en una máquina cuyo SHA-1 está registrado, **cuando** el usuario toca el botón y elige su cuenta, **entonces** llega al menú, y el usuario aparece en Neon (`GET /users/me` responde con su nombre y correo).
+- **CA-1** (`GSI-01` a `GSI-04`): **Dado** un teléfono con una cuenta de Google y un APK compilado en una máquina cuyo SHA-1 está registrado, **cuando** el usuario toca el botón y elige su cuenta, **entonces** llega al menú, y el usuario aparece en Neon (`GET /users/me` responde con su nombre y correo). Cierra también `be-007` CA-6.
 - **CA-2** (`GSI-06`): **Dado** que el usuario ya inició sesión, **cuando** cierra la app y la abre de nuevo, **entonces** entra directo al menú. **Dado** que no hay sesión, **entonces** entra al login.
 - **CA-3** (`GSI-05`): **Dado** que el usuario cierra la hoja de cuentas, **entonces** se queda en el login sin mensaje de error. **Dado** el modo avión, **entonces** aparece "Sin conexión" y el botón vuelve a estar activo.
 - **CA-4** (`GSI-07`): **Dado** que el token guardado deja de ser válido (p. ej. se cambia el `JWT_SECRET` o se usa un `DEBUG_TOKEN` inválido), **cuando** una pantalla llama a la API, **entonces** la app vuelve al login.
