@@ -41,7 +41,7 @@ Además del juego (menú, selección, pelea, victoria), ya existen la capa de re
 | # | Qué falta | Por qué importa | Se cubre en |
 |---|---|---|---|
 | 1 | **Arranque en frío de Render** (plan gratis) | La primera petición tras 15 min sin uso tarda ~50 s | *Timeouts* de 60 s: 1.1 (paso 5). Estado de carga: 1.4 (paso 2). Despertar la API antes de probar: 2.5 (paso 1) |
-| 2 | **El APK del CI no puede iniciar sesión con Google** | Se firma con un *keystore* aleatorio cuyo SHA-1 no está registrado | Decisión (§5): la demo usa un APK compilado por Persona 1, 1.2 (paso 3). El *keystore* compartido queda fuera de alcance |
+| 2 | **El APK del CI no puede iniciar sesión con Google** | Se firma con un *keystore* aleatorio cuyo SHA-1 no está registrado | Resuelto con `ops-005`: todas las compilaciones `debug` y el CI firman con `app/fightec-debug.keystore`. Falta registrar su SHA-1 en Google Cloud |
 | 3 | **Puntos abiertos del contrato** (§9), estado "Propuesta" y URL `<pendiente>` | Android implementa contra el contrato | 2.2 (paso 3), con las decisiones de la §5 |
 | 4 | **Enviar el resultado una sola vez** | El bucle sigue corriendo después del ganador, y hoy solo la UI detecta el final | 1.3 (paso 2) y su prueba en 2.4 |
 | 5 | **Manejo de `401` y cierre de sesión** | El JWT expira a los 7 días; el contrato pide volver al login | `AuthInterceptor`: 1.1 (paso 5). Regreso al login: 1.2 (paso 2). Botón "Cerrar sesión": 1.4 (paso 3) |
@@ -178,7 +178,7 @@ Persona 2:                    2.1 Git ─▶ 2.2 README y contrato ─▶ 2.3 Tr
 ```
 
 - **Persona 1 no depende de Persona 2**, salvo para aprobar sus PR (nadie aprueba los propios). Si Persona 2 no está disponible, pide la aprobación a otro integrante.
-- **Un PR por spec**, cada rama desde `main` actualizado. **Excepción:** `ops-002` va en el PR de `be-008` (rama `docs/backend-handoff`), porque los dos son solo configuración y documentos. Así Persona 2 abre 3 PRs en lugar de 4.
+- **Un PR por spec**, cada rama desde `main` actualizado. **Excepción:** `ops-002` y `ops-005` (llave de firma compartida) van en el PR de `be-008` (rama `docs/backend-handoff`), porque son solo configuración y documentos. Así Persona 2 abre 3 PRs en lugar de 4.
 - **Specs ligeras:** por el tiempo, cada spec ocupa una página (objetivo, requisitos con etiqueta, criterios de aceptación). Se aprueba con un comentario en el PR y no en un PR aparte.
 - **Los fallos que encuentre Persona 2 en QA** los corrige Persona 1.
 
@@ -218,7 +218,7 @@ Los PR están encadenados porque cada uno necesita el anterior. Para fusionarlos
 | Pendiente | Criterios | Qué hace falta |
 |---|---|---|
 | Aprobar y fusionar los cinco PR | — | Revisión de Persona 2 u otro integrante (§8.1) |
-| El login con Google responde `[28444]` | `ops-001` CA-1, CA-2 (con sesión) y CA-3 (cancelar y modo avión) | En Google Cloud, en el mismo proyecto que el Web Client ID: un Android Client ID con el paquete `com.example.fightec` y el SHA-1 del equipo que compila (`./gradlew signingReport`), y revisar la pantalla de consentimiento (usuarios de prueba o publicada) |
+| El login con Google responde `[28444]` | `ops-001` CA-1, CA-2 (con sesión) y CA-3 (cancelar y modo avión) | En Google Cloud, en el mismo proyecto que el Web Client ID: un Android Client ID con el paquete `com.example.fightec` y el SHA-1 de la llave compartida (`ops-005` §9), y revisar la pantalla de consentimiento (usuarios de prueba o publicada) |
 | Recorrido contra Render con una sesión real | `and-001` CA-3, `and-002` CA-6, `and-003` CA-7, `and-004` CA-1 a CA-6 | Depende del login |
 | Cambio de cuenta con dos cuentas de Google | `and-004` nota 9 | Depende del login |
 | Teléfono físico | `ops-001` CA-1; el resto solo se probó en emulador | Depende del login |
