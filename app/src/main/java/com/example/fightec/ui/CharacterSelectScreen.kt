@@ -15,9 +15,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.fightec.R
 import com.example.fightec.entities.CharacterInfo
 import com.example.fightec.entities.GameCatalog
 
@@ -39,7 +43,7 @@ fun CharacterSelectScreen(
             Modifier.fillMaxSize().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("ELIGE TU LUCHADOR", style = pixelTextStyle(20.sp, PixelYellow))
+            Text(stringResource(R.string.select_title), style = pixelTextStyle(20.sp, PixelYellow))
             Spacer(Modifier.height(12.dp))
 
             Row(
@@ -62,7 +66,7 @@ fun CharacterSelectScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                PixelButton("Atrás", onBack)
+                PixelButton(stringResource(R.string.common_back), onBack)
 
                 Spacer(Modifier.weight(1f))
 
@@ -71,7 +75,7 @@ fun CharacterSelectScreen(
                 Spacer(Modifier.weight(1f))
 
                 PixelButton(
-                    "¡PELEAR!",
+                    stringResource(R.string.select_fight),
                     onClick = { onFight(selectedId, GameCatalog.arenas.getOrNull(arenaChoice - 1)?.id) },
                     face = PixelRed,
                     fontSize = 16.sp
@@ -88,9 +92,15 @@ private fun ArenaPicker(choice: Int, onChoice: (Int) -> Unit) {
     val options = arenas.size + 1
     val arena = arenas.getOrNull(choice - 1)
     val arrowPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+    val previousDescription = stringResource(R.string.select_arena_previous_cd)
+    val nextDescription = stringResource(R.string.select_arena_next_cd)
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        PixelButtonBox(onClick = { onChoice((choice - 1 + options) % options) }, contentPadding = arrowPadding) {
+        PixelButtonBox(
+            onClick = { onChoice((choice - 1 + options) % options) },
+            modifier = Modifier.semantics { contentDescription = previousDescription },
+            contentPadding = arrowPadding
+        ) {
             PixelArrow(pointsRight = false, pixel = 2.dp)
         }
         Column(Modifier.width(190.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -113,13 +123,17 @@ private fun ArenaPicker(choice: Int, onChoice: (Int) -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                arena?.name ?: "Al azar",
+                arena?.name ?: stringResource(R.string.select_random),
                 style = pixelTextStyle(8.sp),
                 maxLines = 1,
                 textAlign = TextAlign.Center
             )
         }
-        PixelButtonBox(onClick = { onChoice((choice + 1) % options) }, contentPadding = arrowPadding) {
+        PixelButtonBox(
+            onClick = { onChoice((choice + 1) % options) },
+            modifier = Modifier.semantics { contentDescription = nextDescription },
+            contentPadding = arrowPadding
+        ) {
             PixelArrow(pointsRight = true, pixel = 2.dp)
         }
     }
