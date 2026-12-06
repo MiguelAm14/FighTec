@@ -1,5 +1,8 @@
 package com.example.fightec.ui.components
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.example.fightec.R
 import com.example.fightec.entities.GameCatalog
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -8,7 +11,9 @@ import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 /** An ID the app does not know must not crash it (and-003, SCREENS-10). */
-fun characterName(id: Int): String = GameCatalog.characterOrNull(id)?.name ?: "Personaje #$id"
+@Composable
+fun characterName(id: Int): String =
+    GameCatalog.characterOrNull(id)?.name ?: stringResource(R.string.character_unknown, id)
 
 /** Seconds as `m:ss`. */
 fun formatDuration(seconds: Int): String = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"

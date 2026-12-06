@@ -19,10 +19,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.fightec.R
 import com.example.fightec.entities.ArenaInfo
 import com.example.fightec.entities.AttackType
 import com.example.fightec.entities.CharacterInfo
@@ -112,8 +118,8 @@ fun FightArenaScreen(
                 .padding(start = 56.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            HoldButton("◀") { pressed -> vm.setMoveDirection(if (pressed) -1 else 0) }
-            HoldButton("▶") { pressed -> vm.setMoveDirection(if (pressed) 1 else 0) }
+            HoldButton("◀", stringResource(R.string.fight_cd_left)) { pressed -> vm.setMoveDirection(if (pressed) -1 else 0) }
+            HoldButton("▶", stringResource(R.string.fight_cd_right)) { pressed -> vm.setMoveDirection(if (pressed) 1 else 0) }
         }
 
         // Controles: derecha (acciones)
@@ -121,12 +127,13 @@ fun FightArenaScreen(
             Modifier.align(Alignment.BottomEnd).padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            HoldButton("🛡") { pressed -> vm.setBlocking(pressed) }
-            HoldButton("⬆") { pressed -> if (pressed) vm.jump() }
-            HoldButton("👊") { pressed -> if (pressed) vm.punch() }
-            HoldButton("🦶") { pressed -> if (pressed) vm.kick() }
+            HoldButton("🛡", stringResource(R.string.fight_cd_block)) { pressed -> vm.setBlocking(pressed) }
+            HoldButton("⬆", stringResource(R.string.fight_cd_jump)) { pressed -> if (pressed) vm.jump() }
+            HoldButton("👊", stringResource(R.string.fight_cd_punch)) { pressed -> if (pressed) vm.punch() }
+            HoldButton("🦶", stringResource(R.string.fight_cd_kick)) { pressed -> if (pressed) vm.kick() }
             HoldButton(
                 "⭐",
+                stringResource(R.string.fight_cd_special),
                 background = if (player.energy >= FightViewModel.MAX_ENERGY)
                     Color(0xFFFFC107).copy(alpha = 0.9f) else Color.Black.copy(alpha = 0.5f)
             ) { pressed -> if (pressed) vm.special() }
@@ -135,7 +142,7 @@ fun FightArenaScreen(
         // Mensaje de fin de pelea
         if (winner != null) {
             Text(
-                if (winner == Winner.PLAYER) "¡GANASTE!" else "PERDISTE",
+                stringResource(if (winner == Winner.PLAYER) R.string.fight_win else R.string.fight_lose),
                 style = pixelTextStyle(32.sp, if (winner == Winner.PLAYER) PixelYellow else Color(0xFFFF6B5E)),
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -181,7 +188,7 @@ private fun BoxScope.FighterSprite(
 
     Image(
         bitmap = ImageBitmap.imageResource(sprite),
-        contentDescription = fighter.name,
+        contentDescription = character.name,
         filterQuality = FilterQuality.None,
         colorFilter = tint,
         modifier = Modifier
@@ -223,6 +230,7 @@ private fun StatBar(value: Int, color: Color, height: Dp, modifier: Modifier = M
 @Composable
 private fun HoldButton(
     label: String,
+    description: String,
     modifier: Modifier = Modifier,
     background: Color = Color.Black.copy(alpha = 0.5f),
     onPress: (Boolean) -> Unit
@@ -232,6 +240,11 @@ private fun HoldButton(
         modifier = modifier
             .size(72.dp)
             .pixelPanel(fill = background, border = PixelOutline.copy(alpha = 0.8f))
+            // TalkBack reads the name of the action, not the emoji (I18N-03)
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+            }
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     onPress(true)

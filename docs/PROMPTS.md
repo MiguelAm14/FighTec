@@ -670,6 +670,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 |---|---|---|---|---|
 | P2-001 | 2026-12-06 | Claude Code (Claude Sonnet 5.5) | Llave de firma compartida para el login con Google (`ops-005`) | `docs/backend-handoff` |
 | P2-002 | 2026-12-06 | Claude Code (Claude Sonnet 5.5) | Limpieza del repositorio (`ops-002`) y entrega del backend: README y contrato (`be-008`) | `docs/handoff-implementation` |
+| P2-003 | 2026-12-06 | Claude Code (Claude Sonnet 5.5) | Traducciones y selector de idioma (`and-005`) y pruebas de los contadores (`and-002`) | `feature/android-i18n` |
 
 ### P2-001 · 2026-12-06 · Claude Code (Claude Sonnet 5.5)
 - **Spec / rama:** [`ops-005-shared-debug-key`](specs/ops-005-shared-debug-key.md) / `docs/backend-handoff` (PR #17).
@@ -712,4 +713,32 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - La arquitectura del README se corrigió para mostrar que el consumidor guarda en PostgreSQL y en MongoDB.
 - **Decisiones propias de la IA, a validar:** el README resume y enlaza en lugar de repetir `backend/README.md`; `CLAUDE.md` cabe en una página.
 - **Lecciones:** si un PR se fusiona antes de implementar, las specs quedan aprobadas pero sin cumplir: conviene revisar el índice antes de seguir.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P2-003 · 2026-12-06 · Claude Code (Claude Sonnet 5.5)
+- **Spec / rama:** [`and-005-i18n`](specs/and-005-i18n.md) y [`and-002-fight-stats`](specs/and-002-fight-stats.md) (pruebas) / `feature/android-i18n`.
+- **Objetivo:** cerrar el trabajo de Persona 2 en un solo PR: la app en español e inglés con selector de idioma, y las pruebas unitarias de `FightViewModel`.
+- **Técnica de prompting:**
+  - Primero las pruebas, porque no dependen del resto, y después la traducción por grupos de pantallas, con un commit por grupo.
+  - Las pruebas se hicieron deterministas con un `Random` falso y un reloj falso, y se comprobó que fallan: se quitó a propósito la bandera del envío único y `result_is_submitted_once` falló.
+  - La versión de AppCompat se consultó en la documentación de Android y en Google Maven antes de fijarla.
+  - La verificación se hizo en el emulador que tenía Persona 1: capturas de cada pantalla en inglés, cambio y persistencia del idioma con `cmd locale`, y un volcado de la interfaz para leer las descripciones de accesibilidad.
+  - Para probar la pelea sin ensuciar producción: modo avión, y después se borró de la base local la pelea pendiente de la prueba (era la única).
+- **Prompt:** (literal) "ya mergee el pr. para el proximo quiero que mezcles and 005 con and 002 para termianr todo con el proximo pr"
+- **Resultado:**
+  - `FightViewModelTest` (9 pruebas) y `StringsTest` (3 pruebas); se borró `ExampleUnitTest`.
+  - 70 textos en `values/strings.xml` y `values-en/strings.xml`; ninguna pantalla con texto fijo.
+  - Botón ES / EN en el menú; el idioma se guarda al cerrar la app.
+  - Descripciones de accesibilidad en los botones de la pelea y en las flechas de arena.
+  - Verificación en Android 15 (detalle en `and-005` §9).
+- **Correcciones humanas:** *(pendiente de la revisión de Persona 1)*
+- **Correcciones de la IA:**
+  - El selector de idioma quedó encima de los íconos de la barra de estado; se movió debajo de las barras del sistema.
+  - Los botones de la pelea se leían como "flecha" o como el emoji; se cambió para que se lea la acción.
+  - El sprite de cada luchador decía "Jugador" o "CPU", texto escrito en el ViewModel; ahora usa el nombre del personaje.
+- **Decisiones propias de la IA, a validar:**
+  - `Theme.AppCompat.Light` y no `DayNight`, para que la apariencia no cambie.
+  - Los nombres de personajes y arenas no se traducen.
+  - Un `StringsTest` que compara las claves de los dos idiomas, para que el CI avise si falta una traducción.
+- **Lecciones:** una vez el idioma elegido volvió al del sistema tras reinstalar la app, y no se repitió; hay que revisarlo en un teléfono real. Falta probar en Android 12 o menor.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR

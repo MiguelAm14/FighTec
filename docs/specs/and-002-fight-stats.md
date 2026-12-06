@@ -6,7 +6,7 @@
 | **Etiqueta** | `COUNT` |
 | **Responsable** | Persona 1 (código) · Persona 2 (pruebas unitarias, §7) |
 | **Revisor** | Persona 2 (código) · Persona 1 (pruebas) |
-| **Rama** | `feature/fight-stats` · pruebas: `test/fight-stats` |
+| **Rama** | `feature/fight-stats` · pruebas: `feature/android-i18n` (el PR de `and-005`) |
 | **Rúbrica** | Problema real en la UI (15): cada pelea queda guardada en la nube · CI/CD (+3): pruebas que corre el CI |
 | **Relacionado** | `API_CONTRACT.md` §5.4, §6, §9 (punto 1) · `and-001` (`FightRepository`, `applicationScope`) · `and-004` (peleas pendientes) · `docs/PLAN.md` 1.3 y 2.4 |
 
@@ -118,9 +118,9 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 - [x] Entrada en `docs/PROMPTS.md`
 
 **Persona 2**
-- [ ] `FightViewModelTest` (CA-1 a CA-5) y borrar `ExampleUnitTest`
-- [ ] CI en verde; entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] `FightViewModelTest` (CA-1 a CA-5) y borrar `ExampleUnitTest`
+- [ ] CI en verde (al abrir el PR); [x] entrada en `docs/PROMPTS.md` (P2-003)
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
 1. **`FightResult` y `FightStats` ya existían** en `entities/PlayerModels.kt` desde `and-001`, así que no se creó `entities/FightResult.kt`.
@@ -131,12 +131,14 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 6. **Bloqueos:** se cuenta uno cuando el golpe de la CPU pasa a "conectado" en ese *tick* y el jugador estaba bloqueando.
 7. **Cambio posterior (`and-004`, `ROOM-05`):** sin conexión, con `503` o con `401`, la pelea ahora se guarda como pendiente y la victoria dice "Guardado sin conexión. Se enviará después.". "No se pudo guardar" queda para los demás errores. Esto reemplaza la segunda parte de CA-6; la verificación de abajo es anterior.
 
+8. **Pruebas definitivas (Persona 2, 2026-12-06):** `FightViewModelTest` tiene 9 pruebas, con un `Random` que siempre responde 0.99 y un reloj falso. Además de las cinco de §7, cubre el especial con la energía llena, que un golpe sin bloquear no cuenta como bloqueo, el redondeo y el tope de la duración, y que `resetFight()` permite un nuevo envío. Si se quita la bandera `submitted`, `result_is_submitted_once` falla. Se borró `ExampleUnitTest`.
+
 ### Verificación (2026-12-05)
 
 | Criterio | Resultado | Evidencia |
 |---|---|---|
 | Compilación | ✅ | `./gradlew testDebugUnitTest assembleDebug` e `installDebug` en verde. |
-| CA-1 a CA-5 | ✅ | Pruebas unitarias temporales (no se subieron; las definitivas son de Persona 2, §7). |
+| CA-1 a CA-5 | ✅ | Pruebas unitarias temporales (2026-12-05). Desde 2026-12-06 las cubre `FightViewModelTest`, que corre el CI. |
 | CA-6 (modo avión) | ✅ | Emulador Android 15: tras una revancha se envió un solo `POST /fights` con `punches: 2`, `kicks: 1`, `specials: 0`, `blocks: 5`, `durationSec: 22`, `hpLeft: 0` y la victoria mostró "No se pudo guardar". |
 | CA-6 (con la API, en local) | ✅ | Con el backend en local y un usuario de prueba: `202`, la victoria mostró "Resultado guardado" y la pelea apareció en el historial y en el ranking. |
 | CA-6 (contra Render) | ⏳ | Necesita una sesión real: depende de `ops-001` CA-1. |
@@ -146,3 +148,5 @@ Unitarias en `app/src/test/` (las escribe Persona 2 cuando el código esté en `
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | v0.1 | 2026-12-05 | Persona 1 (con Claude Code) | Borrador inicial. |
+| v0.2 | 2026-12-06 | Persona 2 (con Claude Code) | Las pruebas unitarias (§7) van en la rama y el PR de `and-005`, en lugar de `test/fight-stats`. Los requisitos no cambian. |
+| v0.3 | 2026-12-06 | Persona 2 (con Claude Code) | `FightViewModelTest` escrito (§9, nota 8). |

@@ -15,10 +15,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.fightec.R
 import com.example.fightec.entities.ArenaInfo
 import com.example.fightec.entities.CharacterInfo
 import com.example.fightec.entities.SubmissionState
@@ -61,17 +63,17 @@ fun VictoryScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    if (playerWon) "¡VICTORIA!" else "DERROTA",
+                    stringResource(if (playerWon) R.string.victory_win else R.string.victory_lose),
                     style = pixelTextStyle(30.sp, if (playerWon) PixelYellow else Color(0xFFFF6B5E))
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Ganó: ${winner.name}", style = pixelTextStyle(12.sp), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.victory_winner, winner.name), style = pixelTextStyle(12.sp), textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
                 SubmissionStatus(submission)
                 Spacer(Modifier.height(20.dp))
-                PixelButton("REVANCHA", onRematch, face = PixelRed, fontSize = 16.sp)
+                PixelButton(stringResource(R.string.victory_rematch), onRematch, face = PixelRed, fontSize = 16.sp)
                 Spacer(Modifier.height(12.dp))
-                PixelButton("MENÚ PRINCIPAL", onMenu)
+                PixelButton(stringResource(R.string.victory_menu), onMenu)
             }
         }
     }
@@ -81,10 +83,10 @@ fun VictoryScreen(
 private fun SubmissionStatus(state: SubmissionState) {
     val text = when (state) {
         SubmissionState.IDLE -> ""
-        SubmissionState.SENDING -> "Guardando…"
-        SubmissionState.SAVED -> "Resultado guardado"
-        SubmissionState.SAVED_OFFLINE -> "Guardado sin conexión. Se enviará después."
-        SubmissionState.FAILED -> "No se pudo guardar"
+        SubmissionState.SENDING -> stringResource(R.string.submission_sending)
+        SubmissionState.SAVED -> stringResource(R.string.submission_saved)
+        SubmissionState.SAVED_OFFLINE -> stringResource(R.string.submission_saved_offline)
+        SubmissionState.FAILED -> stringResource(R.string.submission_failed)
     }
     val color = if (state == SubmissionState.FAILED) Color(0xFFFF6B5E) else PixelMuted
     Text(text, style = pixelTextStyle(9.sp, color), textAlign = TextAlign.Center)

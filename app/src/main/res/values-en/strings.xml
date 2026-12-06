@@ -1,0 +1,93 @@
+<resources>
+    <string name="app_name">FighTec</string>
+
+    <!-- Shared -->
+    <string name="common_back">Back</string>
+    <string name="common_retry">Retry</string>
+    <string name="game_subtitle">SCHOOL ARCADE TOURNAMENT</string>
+    <string name="character_unknown">Fighter #%1$d</string>
+
+    <!-- States of the list screens -->
+    <string name="state_loading">Connecting to the server…</string>
+    <string name="state_stale">Offline: showing saved data</string>
+    <string name="error_offline">No connection. Check your internet.</string>
+    <string name="error_server">The server did not respond. Try again.</string>
+
+    <!-- Login -->
+    <string name="login_google">Sign in with Google</string>
+    <string name="login_error_no_account">Could not use a Google account. Check the accounts on your phone and try again.</string>
+    <string name="login_error_unverified">Could not verify your account</string>
+    <string name="login_error_offline">No connection</string>
+    <string name="login_error_unknown">Something went wrong</string>
+
+    <!-- Menu -->
+    <string name="menu_play">PLAY</string>
+    <string name="menu_ranking">RANKING</string>
+    <string name="menu_history">HISTORY</string>
+    <string name="menu_profile">PROFILE</string>
+    <!-- Names of the languages, the same in both: each one is written in its own language -->
+    <string name="language_es">Español</string>
+    <string name="language_en">English</string>
+
+    <!-- Character and arena selection -->
+    <string name="select_title">CHOOSE YOUR FIGHTER</string>
+    <string name="select_fight">FIGHT!</string>
+    <string name="select_random">Random</string>
+    <string name="select_arena_previous_cd">Previous arena</string>
+    <string name="select_arena_next_cd">Next arena</string>
+
+    <!-- Fight -->
+    <string name="fight_win">YOU WIN!</string>
+    <string name="fight_lose">YOU LOSE</string>
+    <string name="fight_cd_left">Move left</string>
+    <string name="fight_cd_right">Move right</string>
+    <string name="fight_cd_block">Block</string>
+    <string name="fight_cd_jump">Jump</string>
+    <string name="fight_cd_punch">Punch</string>
+    <string name="fight_cd_kick">Kick</string>
+    <string name="fight_cd_special">Special</string>
+
+    <!-- Result -->
+    <string name="victory_win">VICTORY!</string>
+    <string name="victory_lose">DEFEAT</string>
+    <string name="victory_winner">Winner: %1$s</string>
+    <string name="victory_rematch">REMATCH</string>
+    <string name="victory_menu">MAIN MENU</string>
+    <string name="submission_sending">Saving…</string>
+    <string name="submission_saved">Result saved</string>
+    <string name="submission_saved_offline">Saved offline. It will be sent later.</string>
+    <string name="submission_failed">Could not save</string>
+
+    <!-- Ranking -->
+    <string name="ranking_title">RANKING</string>
+    <string name="ranking_refresh">Refresh</string>
+    <string name="ranking_refreshing">Refreshing…</string>
+    <string name="ranking_empty">No fights recorded yet</string>
+    <string name="ranking_me">%1$s (you)</string>
+    <string name="ranking_wins">wins</string>
+    <string name="ranking_losses">losses</string>
+    <string name="ranking_win_rate">win rate</string>
+
+    <!-- History -->
+    <string name="history_title">HISTORY</string>
+    <string name="history_empty">You haven\'t fought yet. Go play!</string>
+    <string name="history_win">VICTORY</string>
+    <string name="history_lose">DEFEAT</string>
+    <string name="history_versus">%1$s vs %2$s</string>
+    <string name="history_hp">HP %1$d</string>
+    <string name="history_pending">Pending</string>
+
+    <!-- Profile -->
+    <string name="profile_title">PROFILE</string>
+    <string name="profile_logout">Sign out</string>
+    <string name="stats_fights">Fights</string>
+    <string name="stats_wins">Wins</string>
+    <string name="stats_losses">Losses</string>
+    <string name="stats_win_rate">Win rate</string>
+    <string name="stats_punches">Punches</string>
+    <string name="stats_kicks">Kicks</string>
+    <string name="stats_specials">Specials</string>
+    <string name="stats_blocks">Blocks</string>
+    <string name="stats_average_duration">Average duration</string>
+    <string name="stats_favorite_character">Favorite fighter</string>
+</resources>
