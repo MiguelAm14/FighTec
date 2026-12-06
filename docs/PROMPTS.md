@@ -420,6 +420,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-004 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Contadores de la pelea y envío del resultado (`and-002`) | `feature/fight-stats` |
 | P1-005 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Pantallas de Ranking, Historial y Perfil (`and-003`) | `feature/android-screens` |
 | P1-006 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Caché y peleas pendientes con Room (`and-004`) y cierre de Persona 1 | `feature/android-room` |
+| P1-007 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Siete escenarios 16 bits y selector con "Al azar" (`and-006`) | `feature/android-arenas` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -577,6 +578,49 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Un `422` en el reenvío descarta la pelea.
   - "Reintentar" dentro del aviso de datos guardados.
 - **Lecciones:** guardar sin conexión obliga a decidir de quién es cada dato local cuando cambia la sesión.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-007 · 2026-12-06 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`and-006-arenas`](specs/and-006-arenas.md) / `feature/android-arenas` (sale de `main`).
+- **Objetivo:** cambiar el fondo actual (una foto) a un estilo 16 bits que combine con los luchadores, sumar más escenarios del campus y dejar que el jugador elija uno o lo deje al azar.
+- **Técnica de prompting:**
+  - Iteración visual antes de escribir la spec. Primero se probaron varios estilos retro sobre el fondo actual, y Persona 1 eligió 16 bits. Después se convirtieron las fotos del campus en dos rondas de correcciones, revisando hojas de contacto con los luchadores encima.
+  - Script de Python (Pillow y OpenCV) fuera del repositorio. Expande la foto a 20:9, quita personas, reduce a 32 colores con tramado y dibuja alumnos, mantas y gradas en pixel art.
+  - Con los escenarios aprobados se escribió la spec y luego se implementó, con un commit por grupo de requisitos.
+  - Prueba en un emulador en modo avión con un token de depuración falso: entra al menú sin Google y las peleas quedan como pendientes en Room, donde se revisó el `arenaId`.
+- **Prompt:** (literal) "super, ahora si estan muy bien los 7 escenarios, los puedes implementar al juego? en otra rama y conmigo de autor (MiguelAm14) , y que el jugador pueda elegir el escenario o bien ponerlos al azar, y ponles nombres chidos"
+- **Resultado:**
+  - Siete escenarios de 320×144 en `drawable-nodpi`: Puerta del Tec, Pasillo del 19, Cristal al Atardecer, Turno Nocturno, La Tolvanera, Diamante al Ocaso y Lab 404. Se dibujan sin suavizado.
+  - Selector ◀ ▶ en la pantalla de selección, con "Al azar" como opción inicial.
+  - `GameCatalogTest` con 3 pruebas. CA-1 a CA-5 verificados (detalle en la spec, §9).
+- **Correcciones humanas** (sobre los escenarios, antes de la spec):
+  - Se descartaron tres fotos: el salón, el estacionamiento y detrás de los salones.
+  - Primera ronda:
+    - Entrada: la multitud y los luchadores parecían estar sobre las paredes.
+    - Pasillo del 19: la expansión había duplicado el edificio.
+    - Cristal: el edificio no es todo de cristal, solo el centro.
+    - Béisbol: el público debía estar en las gradas.
+    - En general faltaba profundidad.
+  - Segunda ronda:
+    - Entrada: quitar a los alumnos detrás de la reja.
+    - Pasillo: unos alumnos parecían flotar o atravesar el árbol.
+    - Cristal: centrar la manta.
+    - Noche: quitar unas ventanas amarillas.
+    - Béisbol: más público en las gradas.
+    - Cómputo: enderezar un pilar.
+- **Correcciones de la IA:**
+  - Las expansiones por costuras rompían letreros y deformaban el cristal. Se cambiaron por zonas protegidas, lotes pequeños y una fachada lateral sintetizada.
+  - Al rellenar huecos grandes salían triángulos; se recortó más arriba, de modo que esas zonas quedan detrás de los botones.
+  - Gradle tomaba el JRE de VS Code, sin `jlink`, y no compilaba. Se usó el JDK 25 de `~/.gradle/jdks`.
+- **Decisiones propias de la IA, a validar:**
+  - Los nombres de los escenarios.
+  - Guardar el arte a 320×144 y escalarlo en pantalla, en lugar de guardarlo a 1920×864.
+  - "Al azar" se resuelve en la navegación, así que la ruta y la API no cambian.
+  - La elección del escenario se guarda con `rememberSaveable` solo dentro de la sesión; no se recuerda al cerrar la app.
+  - "Al azar" no se traduce aquí; queda para `and-005`.
+- **Lecciones:**
+  - Con arte, revisar hojas de contacto con los luchadores y los botones encima evita sorpresas de composición en el juego.
+  - El modo avión con un token falso permite probar la pelea completa sin tocar producción.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---
