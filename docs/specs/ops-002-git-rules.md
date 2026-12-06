@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada |
+| **Estado** | Implementada (v0.3) |
 | **Etiqueta** | `GIT` |
 | **Responsable** | Persona 2 |
 | **Revisor** | Persona 1 |
@@ -72,13 +72,16 @@ git commit -m "docs: add CLAUDE.md with the team's AI rules [GIT-03][GIT-04]"
 
 ## 8. Tareas
 - [x] Spec aprobada (PR #17)
-- [ ] Quitar `.idea/` y ajustar `.gitignore` (`GIT-01`, `GIT-02`)
-- [ ] `CLAUDE.md` y enlace (`GIT-03`, `GIT-04`)
-- [ ] Entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] Quitar `.idea/` y ajustar `.gitignore` (`GIT-01`, `GIT-02`)
+- [x] `CLAUDE.md` y enlace (`GIT-03`, `GIT-04`)
+- [x] Entrada en `docs/PROMPTS.md`
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-*Se llena al terminar.*
+1. `git rm -r --cached .idea` sacó los 13 archivos del control de versiones; siguen en el disco. `.gitignore` quedó con una sola línea, `/.idea/`.
+2. `CLAUDE.md` cabe en una página y enlaza a la guía, al contrato, al índice de specs y a `PROMPTS.md`. La guía (§5) lo enlaza.
+3. **Pendiente:** CA-1 y CA-2 se comprueban al fusionar y hacer `git pull` en otra máquina. Quien no tenga cambios locales en `.idea/` puede ver que Git la borra; Android Studio la regenera al abrir el proyecto.
+4. Esto va en `docs/handoff-implementation`: el PR #17 se fusionó antes de implementarlo.
 
 ## 10. Historial de revisiones
 
@@ -86,3 +89,4 @@ git commit -m "docs: add CLAUDE.md with the team's AI rules [GIT-03][GIT-04]"
 |---|---|---|---|
 | v0.1 | 2026-12-05 | Persona 2 y Persona 1 (con Claude Code) | Borrador inicial. |
 | v0.2 | 2026-12-06 | Persona 2 y Persona 1 (con Claude Code) | Pasa a la rama y al PR de `be-008`, para reducir el número de PRs. Los requisitos no cambian. |
+| v0.3 | 2026-12-06 | Persona 2 (con Claude Code) | Implementada. |
