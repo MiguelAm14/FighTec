@@ -125,7 +125,7 @@ El ViewModel devuelve el motivo y la pantalla elige el texto. Así `and-005` pue
 | CA-4 | ✅ | Con un `DEBUG_TOKEN` inválido la app abre en el menú; `GET /users/me` responde `401`, el token se borra y la app vuelve al login (prueba instrumentada temporal, no se subió). |
 | CA-1 | ⏳ | Google responde `[28444]` (configuración del proyecto en Google Cloud): falta registrar en un Android Client ID el SHA-1 del equipo que compila, o revisar la pantalla de consentimiento. |
 | CA-2 (con sesión) | ⏳ | Depende de CA-1. |
-| CA-5 | ⏳ | Necesita el botón de Perfil (`and-003`). |
+| CA-5 | ✅ | (2026-12-05, con `and-003`) Sesión de un usuario de prueba contra el backend en local: "Cerrar sesión" llevó al login y "atrás" salió de la app. |
 
 **Hallazgos de las pruebas**
 - Una cuenta escolar con política de administración (`DeviceManagementScreenlockRequired`) en un dispositivo sin bloqueo de pantalla impide el inicio de sesión, **incluso si hay otra cuenta válida**: Google tarda en responder y Android deja de esperar.

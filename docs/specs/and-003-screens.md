@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada (v0.1) |
+| **Estado** | Implementada (v0.1) |
 | **Etiqueta** | `SCREENS` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -104,17 +104,40 @@ Cada ViewModel expone `state: StateFlow<UiState<…>>` y una función `load()`, 
 
 ## 8. Tareas
 - [x] Spec aprobada (revisión de Persona 2 en el PR #8)
-- [ ] `UiState`, componentes de estado y `characterOrNull` (`SCREENS-02`, `SCREENS-09`, `SCREENS-10`)
-- [ ] Ranking (`SCREENS-03`, `SCREENS-04`)
-- [ ] Historial (`SCREENS-05`)
-- [ ] Perfil y cerrar sesión (`SCREENS-06`, `SCREENS-07`)
-- [ ] Botones del menú, rutas y estados vacíos (`SCREENS-01`, `SCREENS-08`)
-- [ ] Verificación manual en dispositivo
-- [ ] Entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] `UiState`, componentes de estado y `characterOrNull` (`SCREENS-02`, `SCREENS-09`, `SCREENS-10`)
+- [x] Ranking (`SCREENS-03`, `SCREENS-04`)
+- [x] Historial (`SCREENS-05`)
+- [x] Perfil y cerrar sesión (`SCREENS-06`, `SCREENS-07`)
+- [x] Botones del menú, rutas y estados vacíos (`SCREENS-01`, `SCREENS-08`)
+- [ ] Verificación manual en dispositivo (hecha en emulador contra la API local; falta contra Render)
+- [x] Entrada en `docs/PROMPTS.md`
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-*Se llena al terminar.*
+1. **`LoadingViewModel`** (en `viewmodels/UiState.kt`) reúne `state` y `load()` para los tres ViewModels. `Unauthorized` se queda en "cargando", porque la app ya va camino al login.
+2. **`ui/components/Formats.kt`** (no estaba en el diseño) reúne el nombre del personaje (`SCREENS-10`), la duración, el porcentaje y la fecha.
+3. **Fechas:** se leen con `OffsetDateTime`, que acepta tanto `Z` como un desfase, y se muestran con el formato del idioma del teléfono.
+4. **"Cerrar sesión" está en el encabezado** de Perfil, para que funcione aunque la carga falle o no haya conexión.
+5. **Cierre de sesión** protegido con `NonCancellable`: salir de la pantalla a medias no deja la sesión abierta.
+6. **"Atrás"** regresa a la ruta `menu` por nombre, para que un doble toque no saque también el menú.
+7. **`ApiResult.flatMap`** se agregó para encadenar `me()` y `stats()` en Perfil.
+
+### Verificación (2026-12-05)
+
+Como el inicio de sesión con Google todavía no funciona (`ops-001` CA-1), se usó un emulador Android 15 contra **el código real del backend ejecutado en local** (SQLite, con los sustitutos en memoria de MongoDB y RabbitMQ de las pruebas) y un usuario de prueba. El cambio temporal de `BASE_URL` no se subió.
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| Compilación | ✅ | `./gradlew assembleDebug testDebugUnitTest` e `installDebug` en verde. |
+| CA-1 | ✅ | Los tres botones abren su pantalla y "Atrás" regresa al menú. |
+| CA-2 | ✅ | Tras ganar una pelea, la fila del usuario salió resaltada en el ranking con 1 victoria. |
+| CA-3 | ✅ | Historial de la más reciente a la más antigua, con `m:ss` y fecha local; un ID desconocido se mostró como "Personaje #9". |
+| CA-4 | ✅ | Perfil coincidió con `GET /users/me/stats`. "Cerrar sesión" llevó al login; "atrás" salió de la app y al reabrirla siguió en el login. |
+| CA-5 | ✅ | En modo avión, las tres pantallas mostraron "Sin conexión…" y "Reintentar". Con la red de vuelta, "Reintentar" cargó Perfil. |
+| CA-6 | ✅ | Usuario sin peleas: historial con el mensaje de vacío y Perfil con ceros y "—". |
+| CA-7 | ⏳ | Necesita Render dormido y una sesión real. |
+
+Falta repetir el recorrido contra Render cuando funcione el inicio de sesión. El ranking vacío y el mensaje de error del servidor no se probaron en el emulador.
 
 ## 10. Historial de revisiones
 

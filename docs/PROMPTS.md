@@ -418,6 +418,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-002 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Implementación de la capa de red (`and-001`) | `feature/android-network` |
 | P1-003 | 2026-12-06 | Claude Code (Claude Sonnet 5.5) | Inicio de sesión con Google (`ops-001`) | `feature/google-login` |
 | P1-004 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Contadores de la pelea y envío del resultado (`and-002`) | `feature/fight-stats` |
+| P1-005 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Pantallas de Ranking, Historial y Perfil (`and-003`) | `feature/android-screens` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -530,6 +531,25 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Un envío lento de una pelea anterior no cambia el estado de la más nueva.
   - La duración empieza en el primer `startFight()` o `tick()`.
 - **Lecciones:** enviar desde el `applicationScope` es necesario porque la pantalla de la pelea se destruye al pasar a la victoria.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-005 · 2026-12-05 · Claude Code (Claude Sonnet 5.5)
+- **Spec / rama:** [`and-003-screens`](specs/and-003-screens.md) / `feature/android-screens` (sale de `feature/fight-stats`).
+- **Objetivo:** que el alumno vea el ranking de la escuela, su historial y su perfil, y pueda cerrar sesión.
+- **Técnica de prompting:**
+  - La spec aprobada como prompt; un commit por pantalla.
+  - Para probar sin el login de Google, la IA levantó el backend real en local (copia solo de los archivos versionados, sin `.env`) y apuntó el emulador ahí de forma temporal.
+  - Recorrido en el emulador comparando las capturas con los registros de red y con las respuestas de la API.
+- **Prompt:** (literal) "si, continuemos"
+- **Resultado:**
+  - Ranking, Historial y Perfil con carga, error, vacío y "Reintentar"; botones en el menú; "Cerrar sesión".
+  - CA-1 a CA-6 verificados contra la API local; de paso, `and-001` CA-2, `and-002` CA-6 (con conexión) y `ops-001` CA-5.
+- **Correcciones humanas:** ninguna sobre `and-003` hasta ahora.
+- **Correcciones de la IA:** las pausas que usaba en la consola no esperaban y varias capturas salían a media transición; pasó a pausar dentro del emulador.
+- **Decisiones propias de la IA, a validar:**
+  - "Cerrar sesión" en el encabezado de Perfil.
+  - La fila propia del ranking dice "(tú)", además de ir resaltada.
+- **Lecciones:** ejecutar el backend en local permite probar las pantallas sin depender de Google Cloud ni tocar producción.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---
