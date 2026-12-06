@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Implementada (v0.3) |
 | **Etiqueta** | `HANDOFF` |
 | **Responsable** | Persona 2 |
 | **Revisor** | Persona 1 |
-| **Rama** | `docs/backend-handoff` (también lleva `ops-002`) |
+| **Rama** | `docs/backend-handoff` (PR #17, solo specs y llave) y `docs/handoff-implementation` (implementación; también lleva `ops-002`) |
 | **Rúbrica** | API Cloud & Swagger (15): la entrega documenta la URL pública, Swagger y el usuario de prueba |
 | **Relacionado** | `FighTec.pdf` (Persona A, punto 9) · `API_CONTRACT.md` (todo) · `backend/README.md` §6 y §8 · `docs/PLAN.md` 2.2 y §5 |
 
@@ -81,15 +81,20 @@ backend/README.md                   # mod: §6 sin Postman
 | Búsqueda de tokens y cadenas de conexión | revisión | CA-5 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
-- [ ] README raíz (`HANDOFF-01` a `HANDOFF-03`)
-- [ ] Documentos sin Postman (`HANDOFF-04`)
-- [ ] Contrato v1.0.2 (`HANDOFF-05` a `HANDOFF-08`)
-- [ ] Entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] Spec aprobada (PR #17)
+- [x] README raíz (`HANDOFF-01` a `HANDOFF-03`)
+- [x] Documentos sin Postman (`HANDOFF-04`)
+- [x] Contrato v1.0.2 (`HANDOFF-05` a `HANDOFF-08`)
+- [x] Entrada en `docs/PROMPTS.md`
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-*Se llena al terminar.*
+1. **Postman también estaba en `backend/scripts/create_test_user.py`**, en el mensaje que imprime el script, y en `be-003` (`AUTH-08`) y `docs/PLAN.md`. Se cambiaron los textos; la lógica del script no se tocó.
+2. **El README no anuncia el selector de idioma** todavía: se agrega con `and-005`.
+3. **Enlaces:** `/health`, `/docs` y la página de *Releases* responden `200`. *Releases* está vacía hasta el tag `v1.0.0`.
+4. **CA-5:** ninguna línea agregada contiene `eyJ`, `Bearer ey` ni cadenas de conexión (las que salen en el contrato y en `backend/README.md` ya estaban y son ejemplos).
+5. **Pendiente de verificación:** CA-1 (lectura del README por alguien que no conoce el proyecto) y CA-4 (revisión del contrato en el PR); la spec pasa a *Verificada* al fusionar.
+6. **La rama cambió:** el PR #17 se fusionó con las specs y la llave, antes de implementar; esto va en `docs/handoff-implementation`.
 
 ## 10. Historial de revisiones
 
@@ -97,3 +102,4 @@ backend/README.md                   # mod: §6 sin Postman
 |---|---|---|---|
 | v0.1 | 2026-12-05 | Persona 2 y Persona 1 (con Claude Code) | Borrador inicial. |
 | v0.2 | 2026-12-06 | Persona 2 y Persona 1 (con Claude Code) | Se reemplaza la colección de Postman por la actualización de los documentos y del README. Se quita `HANDOFF-09` (sus enlaces pasan a `HANDOFF-02`). |
+| v0.3 | 2026-12-06 | Persona 2 (con Claude Code) | Implementada: README, contrato v1.0.2 y documentos sin Postman. |

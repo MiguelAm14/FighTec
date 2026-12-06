@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Propuesta v1 — requiere aprobación de Persona B y Persona C en el PR |
+| **Estado** | Aprobado (v1.0.2) |
 | **Responsable** | Persona A (backend) |
 | **Base URL local** | `http://localhost:8000` |
-| **Base URL producción** | `https://<pendiente>.onrender.com` (se actualiza al desplegar) |
+| **Base URL producción** | `https://fightec-api.onrender.com` |
 | **Documentación viva** | Swagger en `/docs` · OpenAPI JSON en `/openapi.json` |
 
 Este documento es la **especificación de más alto nivel** del proyecto: Android y backend lo implementan en paralelo. Cualquier cambio se hace en un PR propio aprobado por el equipo (ver [Historial de cambios](#historial-de-cambios)). Las especificaciones de `docs/specs/` lo detallan, pero nunca lo contradicen.
@@ -317,16 +317,19 @@ PostgreSQL guarda el **resumen** (ranking e historial); MongoDB guarda el **deta
 - **Retrofit:** la base URL debe terminar en `/`. Los DTO usan los mismos nombres camelCase de este documento.
 - **Datos falsos:** los ejemplos de este documento sirven como respuestas *mock* mientras el backend no esté desplegado.
 - **Google Sign-In:** el `serverClientId` de `GetGoogleIdOption` es el **Web Client ID**, el mismo que el backend tiene en `GOOGLE_CLIENT_ID`. El Android Client ID (con los SHA-1) no se envía al backend.
-- **Usuario de prueba:** el backend incluirá un script que crea un usuario y devuelve un token, para probar sin Google Sign-In.
+- **Usuario de prueba:** el script `backend/scripts/create_test_user.py` crea un usuario y devuelve un token, para probar sin Google Sign-In (`backend/README.md` §6 y §8.5). El token vale 7 días y nunca se sube al repositorio.
+- **Primera petición lenta:** el plan gratuito de Render duerme la API tras un rato sin tráfico, y la primera petición puede tardar unos 50 s. Los *timeouts* de la app son de 60 s.
 
 ---
 
-## 9. Puntos abiertos (resolver en el PR)
+## 9. Decisiones sobre los puntos abiertos
 
-1. **Persona B:** ¿los contadores `punches/kicks/specials` cuentan ataques **lanzados** (propuesta) o **conectados**?
-2. **Persona B y C:** aprobar la adición de `GET /users/me/stats`.
-3. **Todos:** confirmar que `/ranking` es público.
-4. **Mejora futura (v1.1):** un campo opcional `clientFightId` para que los reenvíos offline no dupliquen peleas si se perdió la respuesta del primer intento.
+Los cuatro puntos de la versión inicial quedaron cerrados (v1.0.2):
+
+1. **Contadores:** `punches`, `kicks` y `specials` cuentan ataques **lanzados**, no conectados.
+2. **`GET /users/me/stats`:** aprobado. Lo usa la pantalla de Perfil.
+3. **`/ranking`:** es público, no pide token.
+4. **`clientFightId`:** queda **fuera de alcance**. Limitación conocida: si un reenvío offline llegó al servidor pero se perdió la respuesta, la app lo reenvía y la pelea puede quedar duplicada.
 
 ---
 
@@ -336,3 +339,4 @@ PostgreSQL guarda el **resumen** (ranking e historial); MongoDB guarda el **deta
 |---|---|---|---|
 | v1 | 2026-12-01 | Persona A | Contrato inicial a partir de `FighTec.pdf`. Agrega `GET /users/me/stats`, la respuesta `202` de `POST /fights`, el formato de `/ranking` y `/health`, y las reglas de validación. |
 | v1.0.1 | 2026-12-05 | Persona A | §5.7: Render usa `GET /health/live` como *health check* (`be-007`). Sin cambios para la app. |
+| v1.0.2 | 2026-12-06 | Persona 2 | Estado "Aprobado" y URL de producción. §8: usuario de prueba y arranque lento de Render. §9: cierra los cuatro puntos abiertos. Sin cambios en los endpoints. |

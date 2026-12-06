@@ -75,7 +75,7 @@ docs/PROMPTS.md → B-003
 
 ## 5. Cómo usar la IA dentro del ciclo
 
-**Archivo de instrucciones del proyecto.** El repo tiene un `CLAUDE.md` con nuestras reglas de trabajo: discutir dudas antes de tocar código, lotes con commits separados, una rama por funcionalidad, avisar de cambios incompatibles. Si usan Cursor o Copilot, copien esas reglas a `.cursorrules` o `.github/copilot-instructions.md`.
+**Archivo de instrucciones del proyecto.** El repo tiene un [`CLAUDE.md`](../CLAUDE.md) con nuestras reglas de trabajo: discutir dudas antes de tocar código, lotes con commits separados, una rama por funcionalidad, avisar de cambios incompatibles. Si usan Cursor o Copilot, copien esas reglas a `.cursorrules` o `.github/copilot-instructions.md`.
 
 **Prompts por etapa** (adaptar los nombres):
 

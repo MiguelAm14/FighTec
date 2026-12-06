@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Implementada (v0.2) |
 | **Etiqueta** | `KEY` |
 | **Responsable** | Persona 2 |
 | **Revisor** | Persona 1 |
-| **Rama** | `docs/backend-handoff` (la misma de `be-008` y `ops-002`: los tres van en un solo PR) |
+| **Rama** | `docs/backend-handoff` (PR #17, ya fusionado) |
 | **Rúbrica** | Login con Google (15) · Git (15) |
 | **Relacionado** | `ops-001-google-sign-in.md` (§2 y §6) · `.github/workflows/release.yml` · `docs/PLAN.md` §8.3 |
 
@@ -83,12 +83,12 @@ signingConfigs {
 | Login con Google en un teléfono con el APK de *Releases* | manual | CA-3 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
+- [x] Spec aprobada (PR #17)
 - [x] Crear la llave y configurar `signingConfigs.debug` (`KEY-01`, `KEY-02`)
 - [x] Anotar el SHA-1 en §9 (`KEY-03`)
-- [ ] Actualizar `ops-001` (alcance y notas)
-- [ ] Entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] Actualizar `ops-001` (alcance y notas)
+- [x] Entrada en `docs/PROMPTS.md`
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
 1. **SHA-1 de la llave (`KEY-03`)** para registrar en el cliente Android de Google Cloud, con el paquete `com.example.fightec`:
@@ -99,11 +99,13 @@ signingConfigs {
    Válida hasta el 2054-04-23.
 2. `./gradlew :app:signingReport` muestra ese SHA-1 en la variante `debug`, y `apksigner verify --print-certs` sobre el `app-debug.apk` recién compilado da el mismo (`CN=FighTec Debug`).
 3. `release.yml` no cambia: ya compila con `assembleDebug`, así que el APK de *Releases* sale con esta llave.
-4. **Pendiente (fuera del repositorio):** registrar el SHA-1 en Google Cloud y hacer la prueba con el APK de *Releases* (CA-2 y CA-3) cuando exista el siguiente tag.
-5. Quien tenga instalada una versión firmada con otra llave debe desinstalarla antes de instalar la nueva.
+4. **SHA-1 registrado en Google Cloud** en el cliente Android existente (se editó, no se creó otro). Verificado en el emulador (2026-12-06): el login con Google responde `200` con un APK compilado en local con la llave compartida.
+5. **Pendiente:** la prueba con el APK de *Releases* en un teléfono (CA-2 y CA-3) cuando exista el tag `v1.0.0`, y confirmar con la otra persona del equipo que su `signingReport` da el mismo SHA-1 (CA-1).
+6. Quien tenga instalada una versión firmada con otra llave debe desinstalarla antes de instalar la nueva.
 
 ## 10. Historial de revisiones
 
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | v0.1 | 2026-12-06 | Persona 2 y Persona 1 (con Claude Code) | Borrador inicial. |
+| v0.2 | 2026-12-06 | Persona 2 (con Claude Code) | Implementada. SHA-1 registrado en Google Cloud y login probado en el emulador. |

@@ -24,7 +24,7 @@ La API, PostgreSQL (Neon), MongoDB (Atlas) y RabbitMQ (CloudAMQP) funcionan en l
 
 **No incluye**
 - Desplegar desde otras ramas o *previews* por PR: solo `main`, por ahora.
-- La URL pública en el contrato y la colección de Postman: van en el lote de entrega del backend (`docs/backend-handoff`).
+- La URL pública en el contrato: va en el lote de entrega del backend (`be-008`). Los endpoints protegidos se prueban con Swagger.
 - El *keystore* compartido para el login de Google en el APK publicado (`PENDING` C-7, área de Persona C).
 
 ## 3. Requisitos
