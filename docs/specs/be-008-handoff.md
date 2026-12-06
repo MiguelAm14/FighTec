@@ -90,7 +90,7 @@ backend/README.md                   # mod: §6 sin Postman
 
 ## 9. Notas de implementación
 1. **Postman también estaba en `backend/scripts/create_test_user.py`**, en el mensaje que imprime el script, y en `be-003` (`AUTH-08`) y `docs/PLAN.md`. Se cambiaron los textos; la lógica del script no se tocó.
-2. **El README no anuncia el selector de idioma** todavía: se agrega con `and-005`.
+2. **El README anunció el selector de idioma** hasta que existió: se agregó con `and-005`.
 3. **Enlaces:** `/health`, `/docs` y la página de *Releases* responden `200`. *Releases* está vacía hasta el tag `v1.0.0`.
 4. **CA-5:** ninguna línea agregada contiene `eyJ`, `Bearer ey` ni cadenas de conexión (las que salen en el contrato y en `backend/README.md` ya estaban y son ejemplos).
 5. **Pendiente de verificación:** CA-1 (lectura del README por alguien que no conoce el proyecto) y CA-4 (revisión del contrato en el PR); la spec pasa a *Verificada* al fusionar.
