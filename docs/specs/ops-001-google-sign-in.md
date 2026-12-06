@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Borrador |
+| **Estado** | Implementada (v0.1) |
 | **Etiqueta** | `GSI` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -32,7 +32,7 @@ El alumno debe iniciar sesión con su cuenta de Google para que sus peleas cuent
 | `GSI-02` | `AuthViewModel` pide la credencial con `CredentialManager.getCredential`, usando `GetGoogleIdOption` con `setServerClientId(BuildConfig.WEB_CLIENT_ID)` y `setFilterByAuthorizedAccounts(false)`, para que aparezcan todas las cuentas del teléfono. |
 | `GSI-03` | Si la credencial es `CustomCredential` de tipo `GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL`, se obtiene el `idToken` con `GoogleIdTokenCredential.createFrom(...)` y se envía a `POST /auth/google` mediante `AuthRepository`. |
 | `GSI-04` | Con `200`, `AuthRepository` guarda el `token` en `TokenStore` y la app navega al menú, quitando el login de la pila (atrás no regresa al login). |
-| `GSI-05` | Errores, con mensaje en pantalla y la opción de reintentar: el usuario cancela → sin mensaje; no hay cuentas de Google (`NoCredentialException`) → "Agrega una cuenta de Google al teléfono"; `401` del backend → "No se pudo verificar tu cuenta"; `NetworkError` → "Sin conexión"; otro error → "Algo salió mal". |
+| `GSI-05` | Errores, con mensaje en pantalla y la opción de reintentar: el usuario cancela → sin mensaje; Google no ofrece ninguna credencial (`NoCredentialException`) → "No se pudo usar una cuenta de Google. Revisa las cuentas del teléfono e intenta de nuevo."; `401` del backend → "No se pudo verificar tu cuenta"; `NetworkError` → "Sin conexión"; otro error → "Algo salió mal". |
 | `GSI-06` | El destino inicial de `AppNavigation` es `menu` si `TokenStore.token` tiene valor, y `login` si no. Mientras se lee DataStore, se muestra una pantalla de carga, sin parpadeo del login. |
 | `GSI-07` | Si `TokenStore.token` pasa a `null` en cualquier momento (por un `401` en `AuthInterceptor`, `and-001`, o por cerrar sesión), la app navega a `login` y vacía la pila. |
 | `GSI-08` | `AuthRepository.logout()` borra el token y llama a `CredentialManager.clearCredentialState(ClearCredentialStateRequest())`. |
@@ -97,16 +97,39 @@ El ViewModel devuelve el motivo y la pantalla elige el texto. Así `and-005` pue
 | Cerrar sesión desde Perfil (cuando exista `and-003`) | manual | CA-5 |
 
 ## 8. Tareas
-- [ ] Spec aprobada
-- [ ] `AuthViewModel` y `LoginScreen` (`GSI-01` a `GSI-05`)
-- [ ] Ruta `login`, destino inicial y observación del token en `AppNavigation` (`GSI-06`, `GSI-07`)
-- [ ] `logout()` (`GSI-08`)
+- [x] Spec aprobada (revisión de Persona 2 en el PR #8)
+- [x] `AuthViewModel` y `LoginScreen` (`GSI-01` a `GSI-05`)
+- [x] Ruta `login`, destino inicial y observación del token en `AppNavigation` (`GSI-06`, `GSI-07`)
+- [x] `logout()` (`GSI-08`)
 - [ ] Verificación manual en dispositivo físico
-- [ ] Entrada en `docs/PROMPTS.md`
-- [ ] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
+- [x] Entrada en `docs/PROMPTS.md`
+- [x] Estado de la spec actualizado y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-*Se llena al terminar.*
+1. **Credential Manager vive en `services/GoogleSignInClient`,** y `AuthViewModel` lo usa a través de `AuthRepository.signInWithGoogle(activityContext)`. §3 (`GSI-02`) y §4 lo ponían en el ViewModel, pero eso contradice `and-001` `NET-10` (los ViewModels solo hablan con repositorios). El comportamiento es el mismo, y el `Context` de la actividad se sigue pasando en cada llamada sin guardarse.
+2. **`LoginError` está en `entities/`,** porque lo usan el repositorio, el ViewModel y la pantalla.
+3. **Corrección en `TokenStore` (`and-001`, `NET-08`):** guardar o borrar el token hace que la app cambie de pantalla, lo que podía cancelar la corrutina antes de escribir en disco. Ahora `save` y `clear` son `NonCancellable` y escriben el disco antes de avisar. Además, un DataStore ilegible cuenta como "sin sesión".
+4. **`logout()`** limpia primero el estado de Credential Manager y borra el token al final, porque borrarlo cambia de pantalla.
+5. **Sin `nonce`** en `GetGoogleIdOption`: el backend no lo verifica (`be-003`).
+6. **Log en `debug`** (`GoogleSignIn`): tipo y mensaje del error de Credential Manager, nunca el token. Un SHA-1 o paquete no registrado puede llegar como "cancelado", así que ahí se ve la causa.
+7. **Web Client ID** en `gradle.properties` (`fightec.webClientId`). Debe ser igual al `GOOGLE_CLIENT_ID` de Render; si no, el backend responde `401`.
+8. **"Cerrar sesión"** todavía no tiene botón: llega con Perfil (`and-003`). Para volver al login mientras tanto, borrar los datos de la app.
+
+### Verificación (2026-12-06)
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| Compilación | ✅ | `./gradlew assembleDebug testDebugUnitTest` en verde. |
+| CA-2 (sin sesión) | ✅ | Emulador Android 15 (Play Store): una instalación sin sesión abre en el login. |
+| CA-3 (sin credencial) | ✅ | Sin cuentas en el emulador, el botón muestra el mensaje y vuelve a estar activo. Cancelar y modo avión quedan pendientes: necesitan que Google ofrezca una cuenta. |
+| CA-4 | ✅ | Con un `DEBUG_TOKEN` inválido la app abre en el menú; `GET /users/me` responde `401`, el token se borra y la app vuelve al login (prueba instrumentada temporal, no se subió). |
+| CA-1 | ⏳ | Google responde `[28444]` (configuración del proyecto en Google Cloud): falta registrar en un Android Client ID el SHA-1 del equipo que compila, o revisar la pantalla de consentimiento. |
+| CA-2 (con sesión) | ⏳ | Depende de CA-1. |
+| CA-5 | ⏳ | Necesita el botón de Perfil (`and-003`). |
+
+**Hallazgos de las pruebas**
+- Una cuenta escolar con política de administración (`DeviceManagementScreenlockRequired`) en un dispositivo sin bloqueo de pantalla impide el inicio de sesión, **incluso si hay otra cuenta válida**: Google tarda en responder y Android deja de esperar.
+- `NoCredentialException` no significa solo "no hay cuentas": también llega con la cuenta bloqueada o con el proyecto mal configurado. Por eso cambió el mensaje de `GSI-05`. La causa real se ve en Logcat (`Auth.Api.Credentials`).
 
 ## 10. Historial de revisiones
 
