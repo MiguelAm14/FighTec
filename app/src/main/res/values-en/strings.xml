@@ -25,7 +25,9 @@
     <string name="menu_ranking">RANKING</string>
     <string name="menu_history">HISTORY</string>
     <string name="menu_profile">PROFILE</string>
-    <string name="menu_language_cd">Language</string>
+    <!-- Names of the languages, the same in both: each one is written in its own language -->
+    <string name="language_es">Español</string>
+    <string name="language_en">English</string>
 
     <!-- Character and arena selection -->
     <string name="select_title">CHOOSE YOUR FIGHTER</string>
