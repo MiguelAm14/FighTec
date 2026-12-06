@@ -589,12 +589,12 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Con los escenarios aprobados se escribió la spec y luego se implementó, con un commit por grupo de requisitos.
   - Prueba en un emulador en modo avión con un token de depuración falso: entra al menú sin Google y las peleas quedan como pendientes en Room, donde se revisó el `arenaId`.
 - **Prompt:** (literal) "super, ahora si estan muy bien los 7 escenarios, los puedes implementar al juego? en otra rama y conmigo de autor (MiguelAm14) , y que el jugador pueda elegir el escenario o bien ponerlos al azar, y ponles nombres chidos"
-- **Prompt de seguimiento:** (literal) "aprovechando en la misma rama, la diferencia de tamanio entre personajes se ve muy grande, podemos ajustar los tamanos de los sprites?"
+- **Prompt de seguimiento:** (literal) "aprovechando en la misma rama, la diferencia de tamanio entre personajes se ve muy grande, podemos ajustar los tamanos de los sprites?" y después (literal) "siento que los personajes son muy pequenos, los puedes hacer un poco mas grandes?"
 - **Resultado:**
   - Siete escenarios de 320×144 en `drawable-nodpi`: Puerta del Tec, Pasillo del 19, Cristal al Atardecer, Turno Nocturno, La Tolvanera, Diamante al Ocaso y Lab 404. Se dibujan sin suavizado.
   - Selector ◀ ▶ en la pantalla de selección, con "Al azar" como opción inicial.
   - `GameCatalogTest` con 3 pruebas. CA-1 a CA-5 verificados (detalle en la spec, §9).
-  - `ARENA-06`: los 15 sprites con lienzo cuadrado, sin espacio vacío de sobra y con los pies a la misma altura. Lamia, que salía chica y flotando, quedó de la estatura de los demás. CA-6 verificado en el emulador.
+  - `ARENA-06`: los 15 sprites con lienzo cuadrado, sin espacio vacío de sobra y con los pies a la misma altura. Lamia, que salía chica y flotando, quedó de la estatura de los demás. En la pelea se dibujan 1.3 veces más grandes, sin cambiar los golpes. CA-6 verificado en el emulador.
 - **Correcciones humanas** (sobre los escenarios, antes de la spec):
   - Se descartaron tres fotos: el salón, el estacionamiento y detrás de los salones.
   - Primera ronda:
@@ -612,6 +612,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
     - Cómputo: enderezar un pilar.
   - Ya con los escenarios en el juego, Persona 1 notó que los luchadores se veían de tamaños muy distintos (`ARENA-06`).
   - Persona 1 pidió ver el emulador en su pantalla y no solo las capturas de la IA.
+  - Con los tamaños ya parejos, Persona 1 los sintió pequeños y pidió agrandarlos.
 - **Correcciones de la IA:**
   - Las expansiones por costuras rompían letreros y deformaban el cristal. Se cambiaron por zonas protegidas, lotes pequeños y una fachada lateral sintetizada.
   - Al rellenar huecos grandes salían triángulos; se recortó más arriba, de modo que esas zonas quedan detrás de los botones.
@@ -623,6 +624,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - La elección del escenario se guarda con `rememberSaveable` solo dentro de la sesión; no se recuerda al cerrar la app.
   - "Al azar" no se traduce aquí; queda para `and-005`.
   - La estatura de cada pose (de 0.80 a 0.97 del cuadro) se ajustó a ojo con una hoja de comparación.
+  - Agrandar solo el dibujo (×1.3) y no `FIGHTER_WIDTH`, para no cambiar los alcances ni los límites de la pelea.
 - **Lecciones:**
   - Con arte, revisar hojas de contacto con los luchadores y los botones encima evita sorpresas de composición en el juego.
   - El modo avión con un token falso permite probar la pelea completa sin tocar producción.

@@ -36,7 +36,7 @@ El juego tiene un solo escenario: una foto real de la entrada del ITL (`ed1_entr
 | `ARENA-03` | La pantalla de selección permite recorrer las opciones con ◀ ▶. Cada opción muestra una miniatura y el nombre. La primera opción es "Al azar" y es la que aparece seleccionada al entrar. La elección se conserva al volver de la pelea a la selección. |
 | `ARENA-04` | Con "Al azar", el escenario se elige al tocar "¡PELEAR!", entre todos los del catálogo. La revancha usa el mismo escenario de la pelea anterior. |
 | `ARENA-05` | La pelea envía al servidor el `arenaId` del escenario que se jugó, nunca un valor especial para "Al azar". |
-| `ARENA-06` | Los luchadores se ven de estatura parecida y con los pies sobre la misma línea, en la pelea, en la selección y en la victoria. Cada sprite es un PNG cuadrado, sin margen de sobra arriba o a los lados, con los pies a 2% del borde de abajo. Los píxeles del dibujo no se reescalan. |
+| `ARENA-06` | Los luchadores se ven de estatura parecida y con los pies sobre la misma línea, en la pelea, en la selección y en la victoria. Cada sprite es un PNG cuadrado, sin margen de sobra arriba o a los lados, con los pies a 2% del borde de abajo. Los píxeles del dibujo no se reescalan. En la pelea, el sprite se dibuja 1.3 veces más grande que el cuadro del luchador, con los pies en el mismo lugar. Los alcances y los golpes no cambian. |
 
 **Escenarios**
 
@@ -57,7 +57,7 @@ El juego tiene un solo escenario: una foto real de la entrada del ITL (`ed1_entr
 app/src/main/res/drawable-nodpi/arena_*.png          # nuevos: los 7 escenarios (320x144)
 app/src/main/res/drawable/ed1_entrada.jpg            # se borra: lo reemplaza arena_entrada.png
 entities/GameCatalog.kt                               # mod: 7 arenas y randomArena()
-ui/FightArenaScreen.kt                                # mod: fondo con FilterQuality.None
+ui/FightArenaScreen.kt                                # mod: fondo con FilterQuality.None y sprites x1.3 (ARENA-06)
 ui/CharacterSelectScreen.kt                           # mod: selector con "Al azar"
 ui/AppNavigation.kt                                   # mod: resuelve "Al azar" antes de navegar
 app/src/main/res/drawable/{lamia,ulloa,oswi,oswi_qt,chespi}_*.png  # mod: lienzo cuadrado y ajustado (ARENA-06)
@@ -69,7 +69,8 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
 - **20:9 con margen.** Los escenarios se diseñaron para 20:9. En pantallas 16:9, `ContentScale.Crop` recorta los lados, que solo tienen público y fondo.
 - **Zonas libres.** Los alumnos del fondo están detrás de la línea donde pisan los luchadores (90dp desde abajo) y fuera de la franja de los botones.
 - **"Al azar" se resuelve en la navegación**, igual que el rival al azar. `CharacterSelectScreen` entrega `arenaId: Int?` (`null` es "Al azar") y `AppNavigation` elige el escenario con `GameCatalog.randomArena()`. Así la ruta `fight/{playerId}/{enemyId}/{arenaId}` y lo que se envía al servidor no cambian (`ARENA-05`).
-- **Tamaño de los luchadores.** Cada sprite tenía un lienzo y un margen distintos: Lamia ocupaba el 62% del cuadro y flotaba un 19% sobre el piso, mientras que Chespi y Captain QT ocupaban el 97%. Como `FighterSprite` ajusta cada imagen a un cuadro del mismo tamaño, el margen decidía la estatura. Se recortó el espacio vacío y se puso cada figura en un lienzo cuadrado cuyo lado sale de la altura deseada: unos 0.80 a 0.88 del cuadro de pie, y más en las poses con brazos o accesorios arriba, para que el cuerpo no cambie de tamaño entre poses. El código no cambia.
+- **Tamaño de los luchadores.** Cada sprite tenía un lienzo y un margen distintos: Lamia ocupaba el 62% del cuadro y flotaba un 19% sobre el piso, mientras que Chespi y Captain QT ocupaban el 97%. Como `FighterSprite` ajusta cada imagen a un cuadro del mismo tamaño, el margen decidía la estatura. Se recortó el espacio vacío y se puso cada figura en un lienzo cuadrado cuyo lado sale de la altura deseada: unos 0.80 a 0.88 del cuadro de pie, y más en las poses con brazos o accesorios arriba, para que el cuerpo no cambie de tamaño entre poses.
+- **Luchadores más grandes solo a la vista.** `FighterSprite` dibuja el sprite a `SPRITE_SCALE = 1.3` del cuadro (`FIGHTER_WIDTH`), centrado en el mismo punto y con los pies en la misma línea. Los golpes se calculan con la distancia entre los luchadores, no con el dibujo, así que el juego se siente igual. No se usó más de 1.3 porque, en lo más alto del salto, la cabeza saldría de la pantalla.
 - **Origen del arte.** Las imágenes se hicieron con un script de Python (Pillow y OpenCV) a partir de fotos del campus. El script recorta, quita personas reconocibles, expande a 20:9, reduce a una paleta de 32 colores con tramado y dibuja encima el pixel art (alumnos, mantas, gradas). El script y las fotos no van en el repositorio.
 
 ## 5. Criterios de aceptación
@@ -113,7 +114,7 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
   - CA-2: "Diamante al Ocaso" llena la pantalla, con los píxeles nítidos.
   - CA-5: la revancha repite el escenario, y al volver con "atrás" el escenario sigue elegido.
   - CA-4 (en el emulador): seis peleas con "Al azar" dieron Puerta del Tec, Cristal al Atardecer (dos veces), Pasillo del 19, Lab 404 y La Tolvanera. En la tabla `pending_fights`, la pelea de béisbol quedó con `arenaId = 6` y una al azar en La Tolvanera con `arenaId = 5`.
-- CA-6: en la selección los cinco luchadores se ven de la misma estatura, y en la pelea Lamia y Ulloa quedan parejos. Los sprites siguen en `drawable/`, sin cambiar de carpeta, para no tocar cómo los decodifica Android.
+- CA-6: en la selección los cinco luchadores se ven de la misma estatura, y en la pelea Lamia y Ulloa quedan parejos. Con la escala de 1.3, Oswaldo y Ulloa ocupan cerca de un tercio del alto de la pantalla y los controles no los tapan. Los sprites siguen en `drawable/`, sin cambiar de carpeta, para no tocar cómo los decodifica Android.
 - **Pendiente:** no se probó en un teléfono 16:9, donde `ContentScale.Crop` recorta un poco los lados.
 - **Entorno local:** Gradle tomaba el JRE de la extensión de Java de VS Code, que no trae `jlink`, y fallaba la compilación. Se compiló con el JDK 25 que Gradle descarga en `~/.gradle/jdks`. Esto no afecta al CI.
 
@@ -124,3 +125,4 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
 | v0.1 | 2026-12-06 | Persona 1 (con Claude Code) | Borrador inicial, aprobado por Persona 1 a partir de los escenarios que eligió. Persona 2 lo revisa en el PR. |
 | v0.2 | 2026-12-06 | Persona 1 (con Claude Code) | Implementada: tareas marcadas y notas de verificación. Los requisitos no cambian. |
 | v0.3 | 2026-12-06 | Persona 1 (con Claude Code) | Se agrega `ARENA-06` (tamaño de los luchadores), a pedido de Persona 1 al ver los escenarios en el emulador. |
+| v0.4 | 2026-12-06 | Persona 1 (con Claude Code) | `ARENA-06`: los luchadores se dibujan 1.3 veces más grandes en la pelea, a pedido de Persona 1. |

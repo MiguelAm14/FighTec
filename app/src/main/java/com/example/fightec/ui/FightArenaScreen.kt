@@ -169,6 +169,11 @@ private fun BoxScope.FighterSprite(
         else -> null
     }
 
+    // Drawn larger than the fighter's box, with the feet on the same spot: only the look
+    // changes, the hits still use the distance between the fighters (ARENA-06).
+    val spriteSize = FightViewModel.FIGHTER_WIDTH * SPRITE_SCALE
+    val spriteX = drawX - (spriteSize - FightViewModel.FIGHTER_WIDTH) / 2
+
     Image(
         bitmap = ImageBitmap.imageResource(sprite),
         contentDescription = fighter.name,
@@ -177,11 +182,14 @@ private fun BoxScope.FighterSprite(
         modifier = Modifier
             .align(Alignment.BottomStart)
             .padding(bottom = 90.dp)
-            .offset(x = unit * drawX, y = -(unit * fighter.y))
-            .size(unit * FightViewModel.FIGHTER_WIDTH)
+            .offset(x = unit * spriteX, y = -(unit * fighter.y))
+            .size(unit * spriteSize)
             .graphicsLayer(scaleX = if (flip) -1f else 1f)
     )
 }
+
+/** How much larger the sprite is drawn than the fighter's box (ARENA-06). */
+private const val SPRITE_SCALE = 1.3f
 
 @Composable
 private fun StatBar(value: Int, color: Color, height: Dp, modifier: Modifier = Modifier) {
