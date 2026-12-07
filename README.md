@@ -11,6 +11,7 @@ Juego de peleas arcade para Android, hecho como proyecto final de la materia de 
 - Caché sin conexión: el ranking y el historial se ven sin red, y las peleas jugadas sin conexión se guardan y se envían después.
 - Español e inglés, con un selector ES / EN en el menú.
 - Efectos de sonido y música chiptune original: una pista por escenario y un tema de menú, generados con código en `tools/sound/`.
+- Pantalla de ajustes con el volumen de la música y de los efectos, y un botón para silenciar la música en el menú y en la pelea.
 
 ## Arquitectura
 

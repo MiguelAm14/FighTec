@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.fightec.appContainer
 import com.example.fightec.entities.AttackType
+import com.example.fightec.entities.CpuTuning
 import com.example.fightec.entities.FightResult
 import com.example.fightec.entities.FightStats
 import com.example.fightec.entities.Fighter
@@ -33,7 +34,8 @@ class FightViewModel(
     savedStateHandle: SavedStateHandle,
     private val submitter: FightSubmitter,
     private val random: Random = Random.Default,
-    private val clockMillis: () -> Long = { System.nanoTime() / 1_000_000 }
+    private val clockMillis: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val cpu: CpuTuning = CpuTuning()
 ) : ViewModel() {
 
     // Navigation arguments of the fight route (and-002, COUNT-05).
@@ -68,16 +70,7 @@ class FightViewModel(
         const val ENERGY_ON_HURT = 8        // al recibir un golpe
         const val ENERGY_ON_BLOCK = 4       // al bloquear un golpe
         const val SHAKE_FRAMES = 14
-
-        // Dificultad de la CPU
-        const val ENEMY_DAMAGE_MULT = 0.8f
-        const val ENEMY_SPEED = 3.5f
-        const val ENEMY_COOLDOWN = 50
-        const val ENEMY_KICK_CHANCE = 0.3f
-        const val ENEMY_JUMP_CHANCE = 0.008f
-        const val ENEMY_DODGE_CHANCE = 0.08f
-        const val ENEMY_BLOCK_CHANCE = 0.06f
-        const val ENEMY_BLOCK_FRAMES = 30
+        // The CPU's numbers are in CpuTuning (and-009)
     }
 
     private val _player = MutableStateFlow(Fighter(name = "Jugador", x = 150f))
@@ -107,6 +100,8 @@ class FightViewModel(
     private var enemyBlockFrames = 0
     private var pendingShake = false
     private var announced = false   // FIGHT_START, once per fight
+    private var punishDrawn = false // the punish of the player's current attack was drawn (TUNE-04)
+    private var enemyCombo = 0      // hits the CPU took in a row, without a free frame between them
     private var loopJob: Job? = null
 
     fun setMoveDirection(dir: Int) { moveDirection = dir }
@@ -174,6 +169,8 @@ class FightViewModel(
         enemyBlockFrames = 0
         pendingShake = false
         announced = false
+        punishDrawn = false
+        enemyCombo = 0
         _stats.value = FightStats()
         startedAtMillis = null
         submitted = false
@@ -212,33 +209,39 @@ class FightViewModel(
 
         // --- IA de la CPU ---
         if (enemyBlockFrames > 0) enemyBlockFrames--
+        if (!over) e = punish(p, e)
         e = e.copy(isBlocking = !over && enemyBlockFrames > 0 && !e.isHurt && !e.isAttacking)
 
         var enemyDir = 0
         if (!over && !e.isHurt && !e.isAttacking && !e.isBlocking) {
             val dist = abs(p.x - e.x)
-            if (dist > AttackType.PUNCH.range * 0.8f) {
+            val stop = AttackType.PUNCH.range * 0.8f
+            // TUNE-03: it also defends on the way in, when the player's attack can reach it
+            val inReach = cpu.defendsInReach && p.isAttacking && dist < (p.attackType?.range ?: 0f)
+            if (dist > stop && !inReach) {
                 enemyDir = if (p.x > e.x) 1 else -1
-                if (e.y == 0f && random.nextFloat() < ENEMY_JUMP_CHANCE) {
+                if (e.y == 0f && random.nextFloat() < cpu.jumpChance) {
                     e = e.copy(vy = JUMP_SPEED)
                     play(Sfx.JUMP)
                 }
             } else {
                 val r = random.nextFloat()
-                if (e.y == 0f && p.isAttacking && r < ENEMY_DODGE_CHANCE) {
+                if (e.y == 0f && p.isAttacking && r < cpu.dodgeChance) {
                     e = e.copy(vy = JUMP_SPEED)
                     play(Sfx.JUMP)
-                } else if (e.y == 0f && p.isAttacking && r < ENEMY_DODGE_CHANCE + ENEMY_BLOCK_CHANCE) {
-                    enemyBlockFrames = ENEMY_BLOCK_FRAMES
+                } else if (e.y == 0f && p.isAttacking && r < cpu.dodgeChance + cpu.blockChance) {
+                    enemyBlockFrames = cpu.blockFrames
+                } else if (dist > stop) {
+                    enemyDir = if (p.x > e.x) 1 else -1
                 } else if (e.cooldown == 0) {
                     val type = when {
                         e.energy >= MAX_ENERGY -> AttackType.SPECIAL
-                        random.nextFloat() < ENEMY_KICK_CHANCE -> AttackType.KICK
+                        random.nextFloat() < cpu.kickChance -> AttackType.KICK
                         else -> AttackType.PUNCH
                     }
-                    val extraWait = if (type == AttackType.PUNCH) 0 else 20
+                    val extraWait = if (type == AttackType.PUNCH) 0 else cpu.extraWait
                     e = e.startAttack(type).copy(
-                        cooldown = ENEMY_COOLDOWN + extraWait,
+                        cooldown = cpu.cooldown + extraWait,
                         energy = if (type == AttackType.SPECIAL) 0 else e.energy
                     )
                 }
@@ -250,16 +253,20 @@ class FightViewModel(
         val playerInAir = p.y > 0f
         val enemyInAir = e.y > 0f
         p = tickTimers(applyPhysics(p, playerDir, SPEED))
-        e = tickTimers(applyPhysics(e, enemyDir, ENEMY_SPEED))
+        e = tickTimers(applyPhysics(e, enemyDir, cpu.speed))
         if (playerInAir && p.y == 0f) play(Sfx.LAND)
         if (enemyInAir && e.y == 0f) play(Sfx.LAND)
 
         // --- Colisiones ---
         if (!over) {
+            // Combo guard: stunned after comboLimit hits in a row, the CPU blocks the next one
+            if (!e.isHurt) enemyCombo = 0
+            else if (enemyCombo >= cpu.comboLimit) e = e.copy(isBlocking = true)
             val (p1, e1) = landHit(p, e, 1f)
+            if (e1.hurtTimer == HURT_FRAMES) enemyCombo++
             p = p1; e = e1
             val enemyAlreadyLanded = e.hitLanded
-            val (e2, p2) = landHit(e, p, ENEMY_DAMAGE_MULT)
+            val (e2, p2) = landHit(e, p, cpu.damageMult)
             if (p.isBlocking && !enemyAlreadyLanded && e2.hitLanded) {
                 _stats.update { it.copy(blocks = it.blocks + 1) }
             }
@@ -283,6 +290,26 @@ class FightViewModel(
         _enemy.value = e
 
         _winner.value?.let { submitOnce(it, p) }
+    }
+
+    /**
+     * TUNE-04: when the hit window of the player's attack is over and the CPU was not hurt by it
+     * (it missed or was blocked), the CPU may hit back with a punch, without waiting for its
+     * cooldown. The chance is drawn once per attack, and if the CPU cannot hit back right then
+     * (in the air, attacking, out of reach), the punish is lost.
+     */
+    private fun punish(p: Fighter, e: Fighter): Fighter {
+        val type = p.attackType
+        if (type == null || !p.isAttacking) {
+            punishDrawn = false
+            return e
+        }
+        if (punishDrawn || p.attackTimer >= type.hitFrom) return e
+        punishDrawn = true
+        if (e.isHurt || random.nextFloat() >= cpu.punishChance) return e
+        if (e.y > 0f || e.isAttacking || abs(p.x - e.x) >= AttackType.PUNCH.range) return e
+        enemyBlockFrames = 0
+        return e.startAttack(AttackType.PUNCH).copy(isBlocking = false, cooldown = cpu.cooldown)
     }
 
     /** The loop keeps running for the victory pose, so the flag guarantees a single send (COUNT-06). */

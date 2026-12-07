@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,16 +41,23 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.fightec.R
 import com.example.fightec.entities.ArenaInfo
+import com.example.fightec.entities.AudioSettings
 import com.example.fightec.entities.CharacterInfo
 import com.example.fightec.entities.Sfx
 import kotlinx.coroutines.delay
@@ -291,6 +299,94 @@ fun PixelAvatar(name: String, size: Dp = 36.dp) {
         Text(
             name.trim().take(1).uppercase().ifEmpty { "?" },
             style = pixelTextStyle((size.value / 2.4f).sp, PixelOutline).copy(shadow = null)
+        )
+    }
+}
+
+/** Padding of the small icon buttons: the mute button and the volume arrows. */
+private val IconButtonPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+
+/**
+ * Mutes and unmutes the music (and-009, TUNE-08): a pixel speaker with waves while the music
+ * plays, crossed out and on red while it is muted. In the fight [sound] is null, because the
+ * fight's controls make no interface sound (TUNE-09).
+ */
+@Composable
+fun MuteButton(muted: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, sound: Sfx? = Sfx.UI_MOVE) {
+    val description = stringResource(if (muted) R.string.music_unmute else R.string.music_mute)
+    PixelButtonBox(
+        onToggle,
+        modifier.semantics { contentDescription = description },
+        face = if (muted) PixelRed else PixelBlue,
+        contentPadding = IconButtonPadding,
+        sound = sound
+    ) { PixelSpeaker(muted) }
+}
+
+/** An 11 x 9 grid: the box and the cone on the left, three waves or a cross on the right. */
+@Composable
+private fun PixelSpeaker(muted: Boolean, pixel: Dp = 2.dp, color: Color = Color.White) {
+    Canvas(Modifier.size(pixel * 11, pixel * 9)) {
+        val p = pixel.toPx()
+        fun column(c: Int, fromRow: Int, rows: Int = 1) =
+            drawRect(color, Offset(c * p, fromRow * p), Size(p, rows * p))
+        column(0, 3, 3); column(1, 3, 3)                       // box
+        column(2, 2, 5); column(3, 1, 7); column(4, 0, 9)      // cone
+        if (muted) {
+            for (i in 0..4) { column(6 + i, 2 + i); column(10 - i, 2 + i) }
+        } else {
+            column(6, 3, 3); column(8, 2, 5); column(10, 1, 7)
+        }
+    }
+}
+
+/**
+ * A volume control (and-009, TUNE-07): ◀ and ▶ around ten blocks, one per step of 10 %, and the
+ * percentage. [dimmed] greys the blocks out, for the muted music. With [sound] null the arrows
+ * make no sound of their own, so the caller can play a sample at the new volume.
+ */
+@Composable
+fun PixelVolumeMeter(
+    volume: Int,
+    description: String,
+    onDown: () -> Unit,
+    onUp: () -> Unit,
+    modifier: Modifier = Modifier,
+    dimmed: Boolean = false,
+    sound: Sfx? = Sfx.UI_MOVE
+) {
+    val percent = stringResource(R.string.settings_percent, volume)
+    val down = stringResource(R.string.settings_down_cd, description)
+    val up = stringResource(R.string.settings_up_cd, description)
+    val lit = volume / AudioSettings.STEP
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PixelButtonBox(onDown, Modifier.semantics { contentDescription = down }, contentPadding = IconButtonPadding, sound = sound) {
+            PixelArrow(pointsRight = false, color = Color.White, pixel = 2.dp)
+        }
+        Row(
+            Modifier.clearAndSetSemantics {
+                contentDescription = description
+                stateDescription = percent
+            },
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            repeat(AudioSettings.MAX_VOLUME / AudioSettings.STEP) { i ->
+                val fill = when {
+                    i >= lit -> Color(0xFF3A3450)
+                    dimmed -> PixelMuted
+                    else -> PixelYellow
+                }
+                Box(Modifier.size(width = 14.dp, height = 24.dp).background(PixelOutline).padding(3.dp).background(fill))
+            }
+        }
+        PixelButtonBox(onUp, Modifier.semantics { contentDescription = up }, contentPadding = IconButtonPadding, sound = sound) {
+            PixelArrow(pointsRight = true, color = Color.White, pixel = 2.dp)
+        }
+        Text(
+            percent,
+            style = pixelTextStyle(12.sp, if (dimmed) PixelMuted else Color.White),
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(72.dp)
         )
     }
 }

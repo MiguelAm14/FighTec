@@ -35,6 +35,7 @@ import com.example.fightec.entities.CharacterInfo
 import com.example.fightec.entities.Fighter
 import com.example.fightec.entities.Winner
 import com.example.fightec.viewmodels.FightViewModel
+import com.example.fightec.viewmodels.SettingsViewModel
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -45,8 +46,10 @@ fun FightArenaScreen(
     enemyChar: CharacterInfo,
     arena: ArenaInfo,
     onFightEnd: (playerWon: Boolean) -> Unit,
-    vm: FightViewModel = viewModel(factory = FightViewModel.Factory)
+    vm: FightViewModel = viewModel(factory = FightViewModel.Factory),
+    settingsVm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
 ) {
+    val settings by settingsVm.settings.collectAsState()
     val player by vm.player.collectAsState()
     val enemy by vm.enemy.collectAsState()
     val winner by vm.winner.collectAsState()
@@ -110,6 +113,8 @@ fun FightArenaScreen(
                 StatBar(player.hp, Color(0xFFE8382E), 18.dp)
                 StatBar(player.energy, PixelYellow, 10.dp, modifier = Modifier.fillMaxWidth(0.6f))
             }
+            // Mutes the music without stopping the fight, and makes no interface sound (TUNE-09)
+            MuteButton(settings.musicMuted, settingsVm::toggleMute, sound = null)
             Column(
                 Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

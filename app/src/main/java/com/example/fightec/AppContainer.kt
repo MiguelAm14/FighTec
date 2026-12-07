@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.fightec.repositories.AuthRepository
 import com.example.fightec.repositories.FightRepository
 import com.example.fightec.repositories.RankingRepository
+import com.example.fightec.repositories.SettingsRepository
 import com.example.fightec.repositories.UserRepository
 import com.example.fightec.services.AuthInterceptor
 import com.example.fightec.services.GoogleSignInClient
@@ -17,6 +18,7 @@ import com.example.fightec.services.local.AppDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Manual dependency container (and-001, NET-11). Only the repositories use the services;
@@ -50,6 +52,18 @@ class AppContainer(context: Context) {
     /** One of each for the whole app, so the menu theme goes on between screens (and-008). */
     val soundPlayer = SoundPlayer(context)
     val musicPlayer = MusicPlayer(context)
+
+    /** The sound settings (and-009). Every change reaches both players, on the main thread. */
+    val settingsRepository = SettingsRepository(context, applicationScope)
+
+    init {
+        applicationScope.launch(Dispatchers.Main.immediate) {
+            settingsRepository.settings.collect {
+                musicPlayer.setVolume(it.musicGain)
+                soundPlayer.volume = it.sfxGain
+            }
+        }
+    }
 }
 
 /** For ViewModel factories: `initializer { MyViewModel(appContainer().userRepository) }`. */

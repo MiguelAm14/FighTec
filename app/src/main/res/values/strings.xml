@@ -25,9 +25,22 @@
     <string name="menu_ranking">RANKING</string>
     <string name="menu_history">HISTORIAL</string>
     <string name="menu_profile">PERFIL</string>
+    <string name="menu_settings">AJUSTES</string>
     <!-- Names of the languages, the same in both: each one is written in its own language -->
     <string name="language_es">Español</string>
     <string name="language_en">English</string>
+
+    <!-- Sound settings (and-009) -->
+    <string name="settings_title">AJUSTES</string>
+    <string name="settings_music">MÚSICA</string>
+    <string name="settings_sfx">EFECTOS</string>
+    <string name="settings_percent">%1$d %%</string>
+    <string name="settings_music_cd">volumen de la música</string>
+    <string name="settings_sfx_cd">volumen de los efectos</string>
+    <string name="settings_down_cd">Bajar el %1$s</string>
+    <string name="settings_up_cd">Subir el %1$s</string>
+    <string name="music_mute">Silenciar música</string>
+    <string name="music_unmute">Activar música</string>
 
     <!-- Character and arena selection -->
     <string name="select_title">ELIGE TU LUCHADOR</string>

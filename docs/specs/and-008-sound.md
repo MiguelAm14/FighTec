@@ -21,7 +21,7 @@ El juego no tenía sonido. En el PR #20 se agregó uno solo, `hit1.mp3`, cuando 
 - Reemplazar `hit1.mp3` por el golpe ligero.
 
 **No incluye**
-- Ajuste de volumen o botón de silencio dentro del juego: se usa el volumen multimedia del teléfono.
+- Ajuste de volumen o botón de silencio dentro del juego: los agrega [`and-009-settings-difficulty.md`](and-009-settings-difficulty.md).
 - Voz de anunciador, sonidos propios de cada personaje y vibración.
 - Cambios en el backend o en el contrato.
 
@@ -153,3 +153,4 @@ app/src/main/java/com/example/fightec/
 |---|---|---|---|
 | v0.1 | 2026-12-07 | Persona 1 (con Claude Code) | Borrador a partir de la muestra que aprobó Persona 1 (los 8 temas y los 17 efectos, con los opcionales). Persona 2 la revisa en el PR. |
 | v0.2 | 2026-12-07 | Persona 1 (con Claude Code) | Implementada: tareas, notas (§9) y pruebas. Los requisitos no cambian. Falta la verificación en un emulador o teléfono. |
+| v0.3 | 2026-12-07 | Persona 1 (con Claude Code) | §2: el volumen y el silencio, que quedaban fuera, ahora los cubre `and-009`. Los requisitos no cambian. |

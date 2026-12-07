@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import com.example.fightec.entities.GameCatalog
 import com.example.fightec.entities.Sfx
 import com.example.fightec.ui.components.SmallButtonPadding
 import com.example.fightec.viewmodels.MenuViewModel
+import com.example.fightec.viewmodels.SettingsViewModel
 import kotlinx.coroutines.delay
 
 @Composable
@@ -44,8 +46,12 @@ fun MenuScreen(
     onRanking: () -> Unit,
     onHistory: () -> Unit,
     onProfile: () -> Unit,
-    vm: MenuViewModel = viewModel(factory = MenuViewModel.Factory)
+    onSettings: () -> Unit,
+    vm: MenuViewModel = viewModel(factory = MenuViewModel.Factory),
+    settingsVm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
 ) {
+    val settings by settingsVm.settings.collectAsState()
+
     // Runs again each time the player comes back to the menu.
     LaunchedEffect(Unit) { vm.syncPending() }
 
@@ -69,8 +75,15 @@ fun MenuScreen(
         TitleFighter(fighters[0], facingRight = true, Modifier.align(Alignment.BottomStart))
         TitleFighter(fighters[1], facingRight = false, Modifier.align(Alignment.BottomEnd))
 
-        // Below the system bars, so the buttons do not sit on the status icons
-        LanguageSwitch(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(12.dp))
+        // Below the system bars, so the buttons do not sit on the status icons. The mute button
+        // sits next to the languages (and-009, TUNE-08).
+        Row(
+            Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            MuteButton(settings.musicMuted, settingsVm::toggleMute)
+            LanguageSwitch()
+        }
 
         Column(
             Modifier.align(Alignment.TopCenter).padding(top = 28.dp),
@@ -92,6 +105,7 @@ fun MenuScreen(
                 PixelButton(stringResource(R.string.menu_ranking), onRanking)
                 PixelButton(stringResource(R.string.menu_history), onHistory)
                 PixelButton(stringResource(R.string.menu_profile), onProfile)
+                PixelButton(stringResource(R.string.menu_settings), onSettings)
             }
         }
     }
