@@ -13,6 +13,7 @@ import com.example.fightec.entities.AttackType
 import com.example.fightec.entities.FightResult
 import com.example.fightec.entities.FightStats
 import com.example.fightec.entities.Fighter
+import com.example.fightec.entities.Sfx
 import com.example.fightec.entities.Winner
 import com.example.fightec.repositories.FightSubmitter
 import kotlinx.coroutines.Job
@@ -90,9 +91,9 @@ class FightViewModel(
 
     private val _shake = MutableStateFlow(0)      // frames restantes de sacudida
     val shake = _shake.asStateFlow()
-    /** One event per blow that connects, so the UI can play the sound (and-008). */
-    private val _hitSounds = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
-    val hitSounds = _hitSounds.asSharedFlow()
+    /** The sounds of the fight, for both fighters, as they happen (and-008, SOUND-01 to SOUND-03). */
+    private val _sounds = MutableSharedFlow<Sfx>(extraBufferCapacity = 16)
+    val sounds = _sounds.asSharedFlow()
 
     /** The player's counters for the fight in progress (COUNT-01 and COUNT-02). */
     private val _stats = MutableStateFlow(FightStats())
@@ -105,7 +106,7 @@ class FightViewModel(
     private var blockHeld = false
     private var enemyBlockFrames = 0
     private var pendingShake = false
-    private var pendingHit = false
+    private var announced = false   // FIGHT_START, once per fight
     private var loopJob: Job? = null
 
     fun setMoveDirection(dir: Int) { moveDirection = dir }
@@ -113,7 +114,12 @@ class FightViewModel(
 
     fun jump() {
         if (_winner.value != null) return
-        _player.update { if (it.y == 0f && !it.isBlocking) it.copy(vy = JUMP_SPEED) else it }
+        val current = _player.value
+        // vy == 0 too: a second tap before the next frame is not a second jump
+        if (current.y == 0f && current.vy == 0f && !current.isBlocking) {
+            _player.value = current.copy(vy = JUMP_SPEED)
+            play(Sfx.JUMP)
+        }
     }
 
     fun punch() = playerAttack(AttackType.PUNCH)
@@ -144,8 +150,21 @@ class FightViewModel(
         }
     }
 
-    private fun Fighter.startAttack(type: AttackType) =
-        copy(attackType = type, attackTimer = type.frames, hitLanded = false)
+    /** Starts an attack of the player or the CPU, with its swing sound (SOUND-01). */
+    private fun Fighter.startAttack(type: AttackType): Fighter {
+        play(
+            when (type) {
+                AttackType.PUNCH -> Sfx.PUNCH_SWING
+                AttackType.KICK -> Sfx.KICK_SWING
+                AttackType.SPECIAL -> Sfx.SPECIAL_CAST
+            }
+        )
+        return copy(attackType = type, attackTimer = type.frames, hitLanded = false)
+    }
+
+    private fun play(sfx: Sfx) {
+        _sounds.tryEmit(sfx)
+    }
 
     fun resetFight() {
         _player.value = Fighter(name = "Jugador", x = 150f)
@@ -154,7 +173,7 @@ class FightViewModel(
         _shake.value = 0
         enemyBlockFrames = 0
         pendingShake = false
-        pendingHit = false
+        announced = false
         _stats.value = FightStats()
         startedAtMillis = null
         submitted = false
@@ -179,9 +198,14 @@ class FightViewModel(
     @VisibleForTesting
     internal fun tick() {
         markStart()
+        if (!announced) {
+            announced = true
+            play(Sfx.FIGHT_START)
+        }
         var p = _player.value
         var e = _enemy.value
         val over = _winner.value != null
+        val energyBefore = p.energy
 
         // --- Estado de bloqueo del jugador ---
         p = p.copy(isBlocking = blockHeld && !over && !p.isAttacking && !p.isHurt && p.y == 0f)
@@ -197,11 +221,13 @@ class FightViewModel(
                 enemyDir = if (p.x > e.x) 1 else -1
                 if (e.y == 0f && random.nextFloat() < ENEMY_JUMP_CHANCE) {
                     e = e.copy(vy = JUMP_SPEED)
+                    play(Sfx.JUMP)
                 }
             } else {
                 val r = random.nextFloat()
                 if (e.y == 0f && p.isAttacking && r < ENEMY_DODGE_CHANCE) {
                     e = e.copy(vy = JUMP_SPEED)
+                    play(Sfx.JUMP)
                 } else if (e.y == 0f && p.isAttacking && r < ENEMY_DODGE_CHANCE + ENEMY_BLOCK_CHANCE) {
                     enemyBlockFrames = ENEMY_BLOCK_FRAMES
                 } else if (e.cooldown == 0) {
@@ -221,8 +247,12 @@ class FightViewModel(
 
         // --- Física y temporizadores ---
         val playerDir = if (p.isHurt || p.isBlocking || over) 0 else moveDirection
+        val playerInAir = p.y > 0f
+        val enemyInAir = e.y > 0f
         p = tickTimers(applyPhysics(p, playerDir, SPEED))
         e = tickTimers(applyPhysics(e, enemyDir, ENEMY_SPEED))
+        if (playerInAir && p.y == 0f) play(Sfx.LAND)
+        if (enemyInAir && e.y == 0f) play(Sfx.LAND)
 
         // --- Colisiones ---
         if (!over) {
@@ -237,7 +267,9 @@ class FightViewModel(
 
             if (e.hp == 0) _winner.value = Winner.PLAYER
             else if (p.hp == 0) _winner.value = Winner.ENEMY
+            if (_winner.value != null) play(Sfx.KO)
         }
+        if (energyBefore < MAX_ENERGY && p.energy >= MAX_ENERGY) play(Sfx.ENERGY_FULL)
 
         // --- Sacudida de pantalla ---
         if (pendingShake) {
@@ -245,10 +277,6 @@ class FightViewModel(
             pendingShake = false
         } else if (_shake.value > 0) {
             _shake.value -= 1
-        }
-        if (pendingHit) {
-            _hitSounds.tryEmit(Unit)
-            pendingHit = false
         }
 
         _player.value = p
@@ -285,7 +313,15 @@ class FightViewModel(
         if (!connects) return attacker to defender
 
         if (type == AttackType.SPECIAL) pendingShake = true
-        pendingHit = true
+        // A blocked blow sounds like the block; one that lands, by its type (SOUND-02)
+        play(
+            when {
+                defender.isBlocking -> Sfx.BLOCK
+                type == AttackType.PUNCH -> Sfx.HIT_LIGHT
+                type == AttackType.KICK -> Sfx.HIT_HEAVY
+                else -> Sfx.SPECIAL_HIT
+            }
+        )
 
         val dir = if (defender.x > attacker.x) 1 else -1
         val fullDamage = type.damage * damageMult

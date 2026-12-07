@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.example.fightec.R
 import com.example.fightec.entities.CharacterInfo
 import com.example.fightec.entities.GameCatalog
+import com.example.fightec.entities.Sfx
 
 /** [onFight] gets the chosen arena's ID, or null for "Al azar" (and-006, ARENA-04). */
 @Composable
@@ -66,7 +67,7 @@ fun CharacterSelectScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                PixelButton(stringResource(R.string.common_back), onBack)
+                PixelButton(stringResource(R.string.common_back), onBack, sound = Sfx.UI_BACK)
 
                 Spacer(Modifier.weight(1f))
 
@@ -99,7 +100,8 @@ private fun ArenaPicker(choice: Int, onChoice: (Int) -> Unit) {
         PixelButtonBox(
             onClick = { onChoice((choice - 1 + options) % options) },
             modifier = Modifier.semantics { contentDescription = previousDescription },
-            contentPadding = arrowPadding
+            contentPadding = arrowPadding,
+            sound = Sfx.UI_MOVE
         ) {
             PixelArrow(pointsRight = false, pixel = 2.dp)
         }
@@ -132,7 +134,8 @@ private fun ArenaPicker(choice: Int, onChoice: (Int) -> Unit) {
         PixelButtonBox(
             onClick = { onChoice((choice + 1) % options) },
             modifier = Modifier.semantics { contentDescription = nextDescription },
-            contentPadding = arrowPadding
+            contentPadding = arrowPadding,
+            sound = Sfx.UI_MOVE
         ) {
             PixelArrow(pointsRight = true, pixel = 2.dp)
         }
@@ -146,6 +149,7 @@ private fun CharacterCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val sounds = LocalSoundPlayer.current
     Column(
         modifier
             .pixelPanel(
@@ -153,7 +157,10 @@ private fun CharacterCard(
                 border = if (selected) PixelYellow else PixelOutline,
                 borderWidth = if (selected) 4.dp else 3.dp
             )
-            .clickable(onClick = onClick)
+            .clickable {
+                sounds?.play(Sfx.UI_MOVE)  // SOUND-07
+                onClick()
+            }
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

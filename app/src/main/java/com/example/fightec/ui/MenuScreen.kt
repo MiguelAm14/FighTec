@@ -33,6 +33,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.fightec.R
 import com.example.fightec.entities.GameCatalog
+import com.example.fightec.entities.Sfx
 import com.example.fightec.ui.components.SmallButtonPadding
 import com.example.fightec.viewmodels.MenuViewModel
 import kotlinx.coroutines.delay
@@ -112,14 +113,16 @@ private fun LanguageSwitch(modifier: Modifier = Modifier) {
             modifier = Modifier.semantics { contentDescription = spanishName },
             face = if (!english) PixelRed else PixelBlue,
             fontSize = 10.sp,
-            contentPadding = SmallButtonPadding
+            contentPadding = SmallButtonPadding,
+            sound = Sfx.UI_MOVE
         )
         PixelButton(
             "EN", { setLanguage("en") },
             modifier = Modifier.semantics { contentDescription = englishName },
             face = if (english) PixelRed else PixelBlue,
             fontSize = 10.sp,
-            contentPadding = SmallButtonPadding
+            contentPadding = SmallButtonPadding,
+            sound = Sfx.UI_MOVE
         )
     }
 }

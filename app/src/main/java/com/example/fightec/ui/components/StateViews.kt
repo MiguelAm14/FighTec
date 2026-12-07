@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.fightec.R
 import com.example.fightec.entities.GameCatalog
+import com.example.fightec.entities.Sfx
 import com.example.fightec.ui.PixelAvatar
 import com.example.fightec.ui.PixelButton
 import com.example.fightec.ui.PixelLoader
@@ -66,7 +67,7 @@ fun ScreenFrame(
             // The title is centered on the screen, whether or not there is an action on the right
             Box(Modifier.fillMaxWidth()) {
                 Box(Modifier.align(Alignment.CenterStart)) {
-                    PixelButton(stringResource(R.string.common_back), onBack, contentPadding = SmallButtonPadding)
+                    PixelButton(stringResource(R.string.common_back), onBack, contentPadding = SmallButtonPadding, sound = Sfx.UI_BACK)
                 }
                 Text(title, style = pixelTextStyle(22.sp, Accent), modifier = Modifier.align(Alignment.Center))
                 Box(Modifier.align(Alignment.CenterEnd)) { action() }
