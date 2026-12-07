@@ -422,6 +422,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-006 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Caché y peleas pendientes con Room (`and-004`) y cierre de Persona 1 | `feature/android-room` |
 | P1-007 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Siete escenarios 16 bits, selector con "Al azar" y tamaño de los luchadores (`and-006`) | `feature/android-arenas` |
 | P1-008 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Interfaz estilo 16 bits: menú y demás pantallas (`and-007`) | `feature/android-arenas` |
+| P1-009 | 2026-12-07 | Claude Code (Claude Opus 5.5) | Nombres de los escenarios traducidos (`and-005`, `I18N-08`) | `feature/android-arena-names` |
 | P1-010 | 2026-12-07 | Claude Code (Claude Opus 5.5) | Efectos de sonido y música por escenario (`and-008`) | `feature/android-sound-music` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
@@ -661,6 +662,24 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - El fondo de cada pantalla: escenario al azar en las listas, el elegido en la selección y el de la pelea en la victoria.
   - Las barras del rival se vacían hacia la derecha.
 - **Lecciones:** dejar los textos como texto, con una fuente pixel, y no como imágenes mantiene abierta la traducción de `and-005`.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-009 · 2026-12-07 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`and-005-i18n`](specs/and-005-i18n.md) (v0.4) y [`and-006-arenas`](specs/and-006-arenas.md) (v0.5) / `feature/android-arena-names`.
+- **Objetivo:** que con la app en inglés el nombre del escenario también salga en inglés.
+- **Técnica de prompting:**
+  - Antes de tocar código se buscó dónde se decidió no traducirlos: `and-005` §2 y `and-006` §2 lo decían explícitamente. Primero se cambiaron las specs, con un requisito nuevo (`I18N-08`), y después el código.
+  - Rama aparte de la de sonido (`and-008`), aunque se pidieron juntas: son dos funcionalidades.
+- **Prompt:** (literal) "oye estan muy padres, puedes implementarlo porfa. y de paso tambien un detalle, que al cambiar a ingles tmb se traduzca el nombre de la arena"
+- **Resultado:**
+  - `ArenaInfo.name` pasó de texto a recurso (`@StringRes`), con siete claves `arena_name_*` en español y en inglés.
+  - La selección muestra el nombre y la descripción de la miniatura con `stringResource`.
+  - `GameCatalogTest` comprueba recursos distintos; `StringsTest` ya obliga a que estén en los dos idiomas.
+  - `./gradlew testDebugUnitTest assembleDebug` pasa.
+- **Correcciones humanas:** *(pendiente de la revisión de Persona 1)*
+- **Correcciones de la IA:** la compilación falló porque Gradle tomaba el JRE de la extensión de Java de VS Code, que no trae `jlink`; se compiló con el JDK 21 instalado (`JAVA_HOME`).
+- **Decisiones propias de la IA, a validar:** los nombres en inglés: Tec Gate, Building 19 Hall, Sunset Glass, Night Shift, The Dust Devil, Diamond at Dusk y Lab 404 (este no cambia). El más largo tiene 16 caracteres, menos que "Cristal al Atardecer" (20), así que cabe en la selección.
+- **Lecciones:** una decisión de "no incluye" en una spec también es un requisito: cambiarla pide cambiar la spec en el mismo PR.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ### P1-010 · 2026-12-07 · Claude Code (Claude Opus 5.5)

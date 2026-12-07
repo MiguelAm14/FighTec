@@ -35,6 +35,13 @@
     <string name="select_random">Al azar</string>
     <string name="select_arena_previous_cd">Arena anterior</string>
     <string name="select_arena_next_cd">Arena siguiente</string>
+    <string name="arena_name_entrada">Puerta del Tec</string>
+    <string name="arena_name_pasillo">Pasillo del 19</string>
+    <string name="arena_name_cristal">Cristal al Atardecer</string>
+    <string name="arena_name_noche">Turno Nocturno</string>
+    <string name="arena_name_atletismo">La Tolvanera</string>
+    <string name="arena_name_beisbol">Diamante al Ocaso</string>
+    <string name="arena_name_computo">Lab 404</string>
 
     <!-- Fight -->
     <string name="fight_win">¡GANASTE!</string>

@@ -24,7 +24,7 @@ El juego tiene un solo escenario: una foto real de la entrada del ITL (`ed1_entr
 **No incluye**
 - Cambios en el backend o en el contrato: `arenaId` ya acepta cualquier entero `≥ 1` (`API_CONTRACT.md`).
 - Mostrar el escenario en el historial o en el ranking.
-- Traducir los textos nuevos: lo hará `and-005`, junto con el resto de la app. Los nombres de los escenarios son nombres propios y no se traducen (`and-005` §2).
+- Traducir los textos nuevos: lo hará `and-005`, junto con el resto de la app. Los nombres de los escenarios también se traducen, desde `and-005` v0.4 (`I18N-08`).
 - Animar los escenarios.
 
 ## 3. Requisitos
@@ -126,3 +126,4 @@ test/.../entities/GameCatalogTest.kt                  # nuevo
 | v0.2 | 2026-12-06 | Persona 1 (con Claude Code) | Implementada: tareas marcadas y notas de verificación. Los requisitos no cambian. |
 | v0.3 | 2026-12-06 | Persona 1 (con Claude Code) | Se agrega `ARENA-06` (tamaño de los luchadores), a pedido de Persona 1 al ver los escenarios en el emulador. |
 | v0.4 | 2026-12-06 | Persona 1 (con Claude Code) | `ARENA-06`: los luchadores se dibujan 1.3 veces más grandes en la pelea, a pedido de Persona 1. |
+| v0.5 | 2026-12-07 | Persona 1 (con Claude Code) | §2: los nombres de los escenarios ya se traducen (`and-005`, `I18N-08`). Los requisitos de esta spec no cambian. |

@@ -35,6 +35,13 @@
     <string name="select_random">Random</string>
     <string name="select_arena_previous_cd">Previous arena</string>
     <string name="select_arena_next_cd">Next arena</string>
+    <string name="arena_name_entrada">Tec Gate</string>
+    <string name="arena_name_pasillo">Building 19 Hall</string>
+    <string name="arena_name_cristal">Sunset Glass</string>
+    <string name="arena_name_noche">Night Shift</string>
+    <string name="arena_name_atletismo">The Dust Devil</string>
+    <string name="arena_name_beisbol">Diamond at Dusk</string>
+    <string name="arena_name_computo">Lab 404</string>
 
     <!-- Fight -->
     <string name="fight_win">YOU WIN!</string>
