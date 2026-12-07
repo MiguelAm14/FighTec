@@ -1,6 +1,7 @@
 package com.example.fightec.entities
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.example.fightec.R
 import kotlin.random.Random
 
@@ -15,7 +16,7 @@ data class CharacterInfo(
 
 data class ArenaInfo(
     val id: Int,
-    val name: String,
+    @StringRes val name: Int,          // translated (and-005, I18N-08)
     @DrawableRes val image: Int
 )
 
@@ -34,13 +35,13 @@ object GameCatalog {
     // 16-bit arenas, 320x144 px in drawable-nodpi (and-006). ID 1 stays the entrance, so fights
     // already saved with arenaId = 1 keep pointing to it (ARENA-01).
     val arenas = listOf(
-        ArenaInfo(1, "Puerta del Tec", R.drawable.arena_entrada),
-        ArenaInfo(2, "Pasillo del 19", R.drawable.arena_pasillo),
-        ArenaInfo(3, "Cristal al Atardecer", R.drawable.arena_cristal),
-        ArenaInfo(4, "Turno Nocturno", R.drawable.arena_noche),
-        ArenaInfo(5, "La Tolvanera", R.drawable.arena_atletismo),
-        ArenaInfo(6, "Diamante al Ocaso", R.drawable.arena_beisbol),
-        ArenaInfo(7, "Lab 404", R.drawable.arena_computo),
+        ArenaInfo(1, R.string.arena_name_entrada, R.drawable.arena_entrada),
+        ArenaInfo(2, R.string.arena_name_pasillo, R.drawable.arena_pasillo),
+        ArenaInfo(3, R.string.arena_name_cristal, R.drawable.arena_cristal),
+        ArenaInfo(4, R.string.arena_name_noche, R.drawable.arena_noche),
+        ArenaInfo(5, R.string.arena_name_atletismo, R.drawable.arena_atletismo),
+        ArenaInfo(6, R.string.arena_name_beisbol, R.drawable.arena_beisbol),
+        ArenaInfo(7, R.string.arena_name_computo, R.drawable.arena_computo),
     )
 
     fun character(id: Int) = characters.first { it.id == id }

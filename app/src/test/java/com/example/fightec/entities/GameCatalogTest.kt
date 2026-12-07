@@ -1,5 +1,6 @@
 package com.example.fightec.entities
 
+import com.example.fightec.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,13 +12,14 @@ class GameCatalogTest {
     @Test
     fun arenas_haveSevenUniqueIdsFromOne() {  // CA-1, ARENA-01
         assertEquals((1..7).toList(), GameCatalog.arenas.map { it.id })
-        assertEquals("Puerta del Tec", GameCatalog.arena(1).name)
+        assertEquals(R.string.arena_name_entrada, GameCatalog.arena(1).name)
     }
 
     @Test
-    fun arenas_haveDistinctNames() {  // CA-1, ARENA-01
+    fun arenas_haveDistinctNames() {  // CA-1, ARENA-01; and-005 CA-7, I18N-08
+        // Each name is its own string resource, so it is translated like any other text
         val names = GameCatalog.arenas.map { it.name }
-        assertTrue(names.all { it.isNotBlank() })
+        assertTrue(names.all { it != 0 })
         assertEquals(names.size, names.toSet().size)
     }
 

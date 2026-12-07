@@ -114,7 +114,7 @@ private fun ArenaPicker(choice: Int, onChoice: (Int) -> Unit) {
                 } else {
                     Image(
                         bitmap = ImageBitmap.imageResource(arena.image),
-                        contentDescription = arena.name,
+                        contentDescription = stringResource(arena.name),
                         filterQuality = FilterQuality.None,
                         contentScale = ContentScale.Crop,
                         modifier = thumb
@@ -123,7 +123,7 @@ private fun ArenaPicker(choice: Int, onChoice: (Int) -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                arena?.name ?: stringResource(R.string.select_random),
+                stringResource(arena?.name ?: R.string.select_random),
                 style = pixelTextStyle(8.sp),
                 maxLines = 1,
                 textAlign = TextAlign.Center
