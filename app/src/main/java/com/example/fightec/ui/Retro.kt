@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.example.fightec.R
 import com.example.fightec.entities.ArenaInfo
 import com.example.fightec.entities.CharacterInfo
+import com.example.fightec.entities.Sfx
 import kotlinx.coroutines.delay
 
 // 16-bit look shared by every screen (and-007): pixel font, buttons, panels and backdrops.
@@ -88,14 +89,18 @@ fun PixelButton(
     face: Color = PixelBlue,
     fontSize: TextUnit = 12.sp,
     enabled: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 14.dp)
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+    sound: Sfx? = Sfx.UI_CONFIRM
 ) {
-    PixelButtonBox(onClick, modifier, face, enabled, contentPadding) {
+    PixelButtonBox(onClick, modifier, face, enabled, contentPadding, sound) {
         Text(text, style = pixelTextStyle(fontSize, if (enabled) Color.White else PixelMuted))
     }
 }
 
-/** [PixelButton] with any content, such as a [PixelArrow]. */
+/**
+ * [PixelButton] with any content, such as a [PixelArrow]. A tap plays [sound]: "confirm" by
+ * default, [Sfx.UI_BACK] for going back and [Sfx.UI_MOVE] for arrows and choices (and-008, SOUND-07).
+ */
 @Composable
 fun PixelButtonBox(
     onClick: () -> Unit,
@@ -103,8 +108,10 @@ fun PixelButtonBox(
     face: Color = PixelBlue,
     enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+    sound: Sfx? = Sfx.UI_CONFIRM,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val sounds = LocalSoundPlayer.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val depth = 4.dp
@@ -114,7 +121,11 @@ fun PixelButtonBox(
         modifier
             .clickable(
                 interactionSource = interaction, indication = null, enabled = enabled,
-                role = Role.Button, onClick = onClick
+                role = Role.Button,
+                onClick = {
+                    sound?.let { sounds?.play(it) }
+                    onClick()
+                }
             )
             .padding(bottom = depth)
             // The base under the face: what is left visible below it is the button's depth
