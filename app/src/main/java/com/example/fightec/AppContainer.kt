@@ -9,7 +9,9 @@ import com.example.fightec.repositories.RankingRepository
 import com.example.fightec.repositories.UserRepository
 import com.example.fightec.services.AuthInterceptor
 import com.example.fightec.services.GoogleSignInClient
+import com.example.fightec.services.MusicPlayer
 import com.example.fightec.services.RetrofitClient
+import com.example.fightec.services.SoundPlayer
 import com.example.fightec.services.TokenStore
 import com.example.fightec.services.local.AppDatabase
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +46,10 @@ class AppContainer(context: Context) {
     val authRepository = AuthRepository(
         api, tokenStore, GoogleSignInClient(context, BuildConfig.WEB_CLIENT_ID), fightRepository
     )
+
+    /** One of each for the whole app, so the menu theme goes on between screens (and-008). */
+    val soundPlayer = SoundPlayer(context)
+    val musicPlayer = MusicPlayer(context)
 }
 
 /** For ViewModel factories: `initializer { MyViewModel(appContainer().userRepository) }`. */

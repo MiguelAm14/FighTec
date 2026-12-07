@@ -35,9 +35,9 @@ import com.example.fightec.entities.CharacterInfo
 import com.example.fightec.entities.Fighter
 import com.example.fightec.entities.Winner
 import com.example.fightec.viewmodels.FightViewModel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
-import androidx.compose.ui.platform.LocalContext
-import com.example.fightec.services.SoundPlayer
+import kotlinx.coroutines.launch
 
 @Composable
 fun FightArenaScreen(
@@ -51,16 +51,20 @@ fun FightArenaScreen(
     val enemy by vm.enemy.collectAsState()
     val winner by vm.winner.collectAsState()
     val shake by vm.shake.collectAsState()
-    val context = LocalContext.current
-    val soundPlayer = remember { SoundPlayer(context) }
-    DisposableEffect(Unit) { onDispose { soundPlayer.release() } }
-    LaunchedEffect(Unit) { vm.hitSounds.collect { soundPlayer.playHit() } }
+    val sounds = LocalSoundPlayer.current
+    val music = LocalMusicPlayer.current
 
-    LaunchedEffect(Unit) { vm.startFight() }
+    LaunchedEffect(Unit) {
+        // Listening starts before the fight does, so FIGHT_START of the first frame is heard (and-008)
+        launch(start = CoroutineStart.UNDISPATCHED) { vm.sounds.collect { sounds?.play(it) } }
+        vm.startFight()
+    }
 
-    // Al terminar la pelea, deja ver la pose de victoria 2.5 s y pasa a la pantalla de resultado
+    // Al terminar la pelea, deja ver la pose de victoria 2.5 s y pasa a la pantalla de resultado.
+    // La música del escenario se corta con el KO (SOUND-04).
     LaunchedEffect(winner) {
         if (winner != null) {
+            music?.stop()
             delay(2500)
             onFightEnd(winner == Winner.PLAYER)
         }
