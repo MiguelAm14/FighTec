@@ -422,6 +422,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-006 | 2026-12-05 | Claude Code (Claude Sonnet 5.5) | Caché y peleas pendientes con Room (`and-004`) y cierre de Persona 1 | `feature/android-room` |
 | P1-007 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Siete escenarios 16 bits, selector con "Al azar" y tamaño de los luchadores (`and-006`) | `feature/android-arenas` |
 | P1-008 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Interfaz estilo 16 bits: menú y demás pantallas (`and-007`) | `feature/android-arenas` |
+| P1-010 | 2026-12-07 | Claude Code (Claude Opus 5.5) | Efectos de sonido y música por escenario (`and-008`) | `feature/android-sound-music` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -660,6 +661,34 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - El fondo de cada pantalla: escenario al azar en las listas, el elegido en la selección y el de la pelea en la victoria.
   - Las barras del rival se vacían hacia la derecha.
 - **Lecciones:** dejar los textos como texto, con una fuente pixel, y no como imágenes mantiene abierta la traducción de `and-005`.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-010 · 2026-12-07 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`and-008-sound`](specs/and-008-sound.md) / `feature/android-sound-music`.
+- **Objetivo:** que el juego tenga los efectos de sonido que faltaban y una pista de música por escenario.
+- **Técnica de prompting:**
+  - Antes de la spec, una muestra para escuchar: una página que sintetiza en vivo, con la Web Audio API, las 8 pistas y los 17 efectos, más un botón que simula una pelea completa.
+  - Con la muestra aprobada, la spec. El código de la muestra pasó a `tools/sound/` y se ejecuta en Node para generar los OGG, así que el juego suena igual que lo aprobado.
+  - Se revisaron los eventos que ya existían en `FightViewModel` para decidir dónde suena cada efecto. Para cada requisito, una prueba que se comprobó que falla.
+  - La versión de `node-web-audio-api` se consultó en npm antes de fijarla. Context7 no tenía esa librería.
+- **Prompt:** (literal) "quiero que agreges efectos de sonido que faltan y banda sonora para cada arena. primero dame una muestra de los sonidos y banda sonora propuestos"
+- **Prompt de seguimiento:** (literal) "oye estan muy padres, puedes implementarlo porfa. y de paso tambien un detalle, que al cambiar a ingles tmb se traduzca el nombre de la arena"
+- **Resultado:**
+  - `tools/sound/` (`synth.mjs`, `render.mjs`) y 25 OGG en `res/raw/` (1.4 MB). `hit1.mp3` se reemplazó por `sfx_hit_light.ogg`.
+  - `FightViewModel.sounds` con 12 eventos de pelea; `SoundPlayer` (`SoundPool`) y `MusicPlayer` (`MediaPlayer`) para toda la app.
+  - Música según la ruta, *jingle* de resultado, sonidos en los botones pixel y pausa en segundo plano.
+  - `FightSoundTest` y `SoundAssetsTest` (11 pruebas) en verde, junto con las anteriores.
+- **Correcciones humanas:** *(pendiente de la revisión de Persona 1)*
+- **Correcciones de la IA:**
+  - La muestra pedía la onda `"tri"`, que no existe. El navegador la tocaba como seno sin avisar; Node la rechazó. Se cambió a `"sine"`, que es lo que se escuchó.
+  - El impacto del especial pasaba del máximo y los *jingles* se cortaban: se agregó un límite de pico y más duración.
+  - No se pudo abrir la muestra en un navegador local para revisarla: se publicó después de revisar solo la sintaxis y que las melodías cuadraran.
+- **Decisiones propias de la IA, a validar:**
+  - Los títulos, tempos y tonalidades de las pistas, y que el tema de menú suene también en el login, la selección y las listas.
+  - `MediaPlayer` y no Media3 ExoPlayer, para no agregar dependencias. Hay que escuchar si el bucle tiene un hueco en el teléfono.
+  - Que suenen los efectos de la CPU también (sus golpes, saltos y aterrizajes), y "especial listo" solo para el jugador.
+  - Sin ajuste de volumen ni silencio en el juego.
+- **Lecciones:** generar los audios con el mismo código de la muestra evita la pregunta "¿suena igual que lo que aprobé?", y deja los audios reproducibles y sin licencias.
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---

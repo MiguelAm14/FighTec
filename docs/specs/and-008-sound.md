@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada |
+| **Estado** | Implementada (v0.2) |
 | **Etiqueta** | `SOUND` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -129,16 +129,27 @@ app/src/main/java/com/example/fightec/
 
 ## 8. Tareas
 - [x] Spec aprobada (Persona 1 aprobó la muestra)
-- [ ] `tools/sound/` y los 25 audios (`SOUND-09`)
-- [ ] `Sfx`, `SoundPlayer` y eventos de `FightViewModel` (`SOUND-01` a `SOUND-03`)
-- [ ] `MusicPlayer`, `Soundtrack` y la música por pantalla (`SOUND-04` a `SOUND-06`, `SOUND-08`)
-- [ ] Sonido de los botones pixel (`SOUND-07`)
-- [ ] Pruebas en verde
-- [ ] Verificación manual en un emulador o teléfono
-- [ ] Entrada en `docs/PROMPTS.md` y fila del índice en `docs/specs/README.md`
+- [x] `tools/sound/` y los 25 audios (`SOUND-09`)
+- [x] `Sfx`, `SoundPlayer` y eventos de `FightViewModel` (`SOUND-01` a `SOUND-03`)
+- [x] `MusicPlayer`, `Soundtrack` y la música por pantalla (`SOUND-04` a `SOUND-06`, `SOUND-08`)
+- [x] Sonido de los botones pixel (`SOUND-07`)
+- [x] Pruebas en verde
+- [ ] Verificación manual en un emulador o teléfono (CA-6 a CA-8): no había uno conectado
+- [x] Entrada en `docs/PROMPTS.md` y fila del índice en `docs/specs/README.md`
 
-## 9. Historial de revisiones
+## 9. Notas de implementación
+1. **Audios:** 17 efectos (4 a 36 KB) y 8 pistas (de 7 a 20 s, 74 a 168 KB): 1.4 MB en total. `npm run render` tarda unos 40 s y da archivos idénticos en cada corrida (mismo SHA-1).
+2. **Onda "tri":** la muestra pedía `"tri"` para el bajo y los acordes, que no es un tipo de onda válido. El navegador lo ignoraba y tocaba una onda seno. `node-web-audio-api` sí lo rechaza, y así se notó. Se cambió por `"sine"`, que es lo que Persona 1 escuchó y aprobó.
+3. **Picos:** el impacto del especial pasaba del máximo (1.04). `render.mjs` baja cualquier efecto que pase de 0.98, en lugar de recortarlo. Los *jingles* se generan con 3.4 y 3.6 s para que su cola no se corte.
+4. **`FIGHT_START`:** suena en el primer cuadro. `FightArenaScreen` empieza a escuchar `sounds` con `CoroutineStart.UNDISPATCHED` antes de llamar a `startFight()`, para no perderlo.
+5. **Salto:** `jump()` ahora pide también `vy == 0`, para que dos toques en el mismo cuadro no suenen como dos saltos. El salto en sí no cambia.
+6. **Resultado:** el *jingle* se guarda en un `rememberSaveable`, para no repetirlo si la actividad se recrea.
+7. **Pruebas:** `FightSoundTest` (7) y `SoundAssetsTest` (4) pasan junto con las 15 que ya había. Se comprobó que `FightSoundTest` falla si se quita el sonido de aterrizaje.
+8. **Sin verificar en pantalla:** no había emulador ni teléfono conectado. Faltan CA-6 a CA-8: la música por pantalla, los sonidos de los botones, el segundo plano y que el bucle no tenga salto en `MediaPlayer`.
+
+## 10. Historial de revisiones
 
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | v0.1 | 2026-12-07 | Persona 1 (con Claude Code) | Borrador a partir de la muestra que aprobó Persona 1 (los 8 temas y los 17 efectos, con los opcionales). Persona 2 la revisa en el PR. |
+| v0.2 | 2026-12-07 | Persona 1 (con Claude Code) | Implementada: tareas, notas (§9) y pruebas. Los requisitos no cambian. Falta la verificación en un emulador o teléfono. |
