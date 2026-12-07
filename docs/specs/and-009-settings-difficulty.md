@@ -31,10 +31,10 @@ La CPU es fácil de vencer: pega al 80 % del daño del jugador, se mueve a poco 
 | ID | Requisito |
 |---|---|
 | `TUNE-01` | La CPU pega con el mismo daño que el jugador (multiplicador 0.8 → 1.0). |
-| `TUNE-02` | La CPU ataca más seguido y se mueve más rápido: espera 32 cuadros entre ataques en lugar de 50 (más 14 en lugar de 20 tras una patada o un especial), camina a 4.5 en lugar de 3.5 (el jugador camina a 6) y elige la patada el 35 % de las veces en lugar del 30 %. |
-| `TUNE-03` | La CPU bloquea más: la probabilidad por cuadro de bloquear un ataque del jugador sube de 0.06 a 0.10. La de esquivarlo saltando sigue en 0.08. |
+| `TUNE-02` | La CPU ataca más seguido y se mueve más rápido: espera 24 cuadros entre ataques en lugar de 50 (más 14 en lugar de 20 tras una patada o un especial), camina a 4.5 en lugar de 3.5 (el jugador camina a 6) y elige la patada el 35 % de las veces en lugar del 30 %. |
+| `TUNE-03` | La CPU se defiende más: la probabilidad por cuadro de bloquear un ataque del jugador sube de 0.06 a 0.10, y la de esquivarlo saltando sigue en 0.08. Se defiende siempre que el ataque del jugador la alcance, también mientras se acerca. Antes solo se defendía parada a su distancia de puño (88), y el puño del jugador llega a 110. |
 | `TUNE-04` | La CPU castiga: si el ataque del jugador falla o la CPU lo bloquea, y el jugador queda a alcance de puño, la CPU contraataca con un puño en cuanto puede, sin esperar su tiempo entre ataques. Esto pasa con probabilidad 0.5, sorteada una vez por cada ataque del jugador. |
-| `TUNE-05` | La CPU sigue siendo vencible. En una simulación con semilla fija, un jugador que solo avanza y golpea gana menos peleas que contra la CPU de hoy, y un jugador que bloquea y contraataca gana al menos el 25 % (ver §4, *Prueba de balance*). |
+| `TUNE-05` | La CPU es más difícil y sigue siendo vencible. En una simulación con semilla fija, un jugador que solo avanza y golpea, con ritmo fijo o irregular, gana menos peleas que contra la CPU de hoy y no más de tres cuartas partes. Es un nivel 4 de 10: más difícil que hoy, sin llegar a castigar a quien empieza. Un jugador que bloquea y contraataca gana al menos el 25 % (ver §4, *Prueba de balance*). |
 | `TUNE-06` | El menú tiene un botón **AJUSTES** junto a RANKING, HISTORIAL y PERFIL. Abre una pantalla con Atrás que vuelve al menú, y en ella sigue sonando el tema de menú (`SOUND-05`). |
 | `TUNE-07` | La pantalla de ajustes tiene dos controles de volumen, **MÚSICA** y **EFECTOS**, de 0 a 100 % en pasos de 10. Cada uno es una barra pixel de 10 bloques con botones ◀ y ▶, y muestra el porcentaje. Un cambio se aplica al momento: la música se oye con el nuevo volumen, y en EFECTOS el sonido "mover" del botón suena ya con el volumen nuevo, como muestra. |
 | `TUNE-08` | Un botón con una bocina pixel silencia la música; tachada, indica que está silenciada. Está en el menú (junto a ES / EN), en la barra superior de la pelea y en la fila MÚSICA de los ajustes. Al silenciarla, la pista sigue corriendo a volumen 0, así que al activarla otra vez sigue donde iba. Los efectos no se silencian. Subir la música con ▶ también la activa. |
@@ -42,19 +42,20 @@ La CPU es fácil de vencer: pega al 80 % del daño del jugador, se mueve a poco 
 | `TUNE-10` | Los ajustes se guardan en DataStore y se aplican al abrir la app, antes del primer sonido. Por defecto: música 100 %, efectos 100 %, sin silencio, que es como suena hoy. Si el archivo no se puede leer, se usan los valores por defecto. |
 | `TUNE-11` | El porcentaje se convierte en volumen con la curva `(v / 100)²`, para que 50 % suene más o menos a la mitad. 0 % es silencio. La curva es una función sin Android, así que se prueba sin emulador. |
 | `TUNE-12` | Los textos nuevos están en español e inglés (`I18N`), con descripción para lectores de pantalla en los botones que solo tienen ícono. |
+| `TUNE-13` | Guardia de combo: si la CPU recibió 2 golpes seguidos sin recuperarse entre uno y otro, bloquea el siguiente. Así un golpe que llega mientras sigue aturdida no la deja encerrada, y el bloqueo abre el castigo de `TUNE-04`. |
 
 ## 4. Diseño
 
 **Archivos**
 ```
 app/src/main/java/com/example/fightec/
-├── entities/CpuTuning.kt            # nuevo: los números de la CPU (TUNE-01 a TUNE-04)
+├── entities/CpuTuning.kt            # nuevo: los números de la CPU (TUNE-01 a TUNE-04, TUNE-13)
 ├── entities/AudioSettings.kt        # nuevo: volúmenes, silencio, pasos y curva (TUNE-07, TUNE-08, TUNE-11)
 ├── services/SettingsStore.kt        # nuevo: DataStore "settings" → StateFlow<AudioSettings> (TUNE-10)
 ├── services/MusicPlayer.kt          # mod: setVolume(gain), también para la pista que empieza después
 ├── services/SoundPlayer.kt          # mod: volumen de los efectos en play()
 ├── AppContainer.kt                  # mod: SettingsStore y aplica los ajustes a los dos reproductores
-├── viewmodels/FightViewModel.kt     # mod: usa CpuTuning y agrega el castigo (TUNE-04)
+├── viewmodels/FightViewModel.kt     # mod: usa CpuTuning, defensa al alcance, castigo y guardia de combo
 ├── viewmodels/SettingsViewModel.kt  # nuevo: ajustes y acciones, para la pantalla y el botón de silencio
 └── ui/
     ├── SettingsScreen.kt            # nuevo: pantalla AJUSTES (TUNE-06, TUNE-07)
@@ -65,7 +66,7 @@ app/src/main/java/com/example/fightec/
 app/src/main/res/values/strings.xml, values-en/strings.xml   # mod: textos nuevos (TUNE-12)
 ```
 
-**La CPU** (`TUNE-01` a `TUNE-04`)
+**La CPU** (`TUNE-01` a `TUNE-04`, `TUNE-13`)
 
 Los números de la CPU pasan de constantes de `FightViewModel` a `CpuTuning`, una `data class` de `entities` que `FightViewModel` recibe con un valor por defecto. Así, la prueba de balance compara la CPU nueva con la de hoy en la misma corrida.
 
@@ -73,19 +74,24 @@ Los números de la CPU pasan de constantes de `FightViewModel` a `CpuTuning`, un
 |---|---|---|
 | `damageMult` | 0.8 | 1.0 |
 | `speed` | 3.5 | 4.5 |
-| `cooldown` | 50 | 32 |
+| `cooldown` | 50 | 24 |
 | `extraWait` (patada y especial) | 20 | 14 |
 | `kickChance` | 0.30 | 0.35 |
 | `jumpChance` | 0.008 | 0.008 |
 | `dodgeChance` | 0.08 | 0.08 |
 | `blockChance` | 0.06 | 0.10 |
 | `blockFrames` | 30 | 30 |
+| `defendsInReach` | — (`false`) | `true` |
 | `punishChance` | — (0) | 0.5 |
+| `comboLimit` | — (sin límite) | 2 |
 
 **Castigo** (`TUNE-04`): cuando termina la ventana de golpe de un ataque del jugador sin que la CPU haya sido golpeada (falló o lo bloqueó), se sortea una vez si la CPU castiga. Si gana el sorteo, la CPU está en el piso, no está herida y el jugador está a alcance de puño, la CPU deja de bloquear y lanza un puño ignorando su `cooldown`. Si en ese momento no puede (por ejemplo, porque está en el aire), el castigo se pierde.
 
+**Guardia de combo** (`TUNE-13`): un golpe deja a la CPU aturdida 20 cuadros, y el puño repetido del jugador vuelve a conectar a los 19. Sin la guardia, quien aprieta puño sin parar la deja encerrada: la CPU nunca tiene un cuadro libre para defenderse, y por eso ninguno de los otros cambios bastaba (§9). La CPU cuenta los golpes que recibe sin un cuadro libre entre ellos; con `comboLimit` golpes, el siguiente que llega mientras sigue aturdida cuenta como bloqueado.
+
 **Prueba de balance** (`TUNE-05`): `FightBalanceTest` juega 200 peleas por cada combinación de bot y CPU, con `Random(semilla)` y avanzando con `tick()`, sin reloj real:
 - **Golpeador:** camina hacia la CPU y aprieta puño en cada cuadro.
+- **Golpeador irregular:** igual, pero aprieta puño en uno de cada siete cuadros, al azar. Un ritmo fijo podría coincidir con un `cooldown` en particular, y una persona no lo mantiene.
 - **Cuidadoso:** bloquea mientras la CPU ataca a alcance de patada. Si no, se acerca a alcance de puño y golpea, y usa el especial cuando tiene la energía llena.
 
 Cada bot juega contra la CPU de hoy (los valores de la columna "Hoy", definidos en la prueba) y contra la nueva. Las cifras medidas quedan en §9. Si el Cuidadoso no llega al 25 %, se suaviza la CPU antes del PR y se anota en el historial.
@@ -127,13 +133,14 @@ El fondo y el panel son los de las otras pantallas de lista (`and-007`). Los bot
 ## 5. Criterios de aceptación
 - **CA-1** (`TUNE-01`, `TUNE-02`): **Dado** el `CpuTuning` por defecto, **entonces** tiene los valores de la columna "Nuevo", y un puño de la CPU que conecta quita 10 de vida.
 - **CA-2** (`TUNE-04`): **Dado** que la CPU bloquea un puño del jugador y el sorteo del castigo sale a favor, **cuando** termina la ventana de golpe, **entonces** la CPU lanza un puño aunque su `cooldown` no haya llegado a 0. **Dado** que el sorteo sale en contra, **entonces** espera su `cooldown`.
-- **CA-3** (`TUNE-05`): **Dado** 200 peleas con semilla fija, **entonces** el Golpeador gana menos contra la CPU nueva que contra la de hoy, y el Cuidadoso gana al menos 50 contra la nueva.
+- **CA-3** (`TUNE-05`): **Dado** 200 peleas con semilla fija, **entonces** cada Golpeador gana menos contra la CPU nueva que contra la de hoy y no más de 150, y el Cuidadoso gana al menos 50 contra la nueva.
 - **CA-4** (`TUNE-07`, `TUNE-11`): **Dado** `AudioSettings`, **entonces** `gain(0) = 0`, `gain(50) = 0.25` y `gain(100) = 1`, y los pasos no bajan de 0 ni pasan de 100.
 - **CA-5** (`TUNE-08`): **Dado** la música silenciada a 70 %, **entonces** `musicGain = 0`, y al activarla vuelve a 70 %. **Dado** que está silenciada, **cuando** se toca ▶, **entonces** deja de estar silenciada y queda en 80 %.
 - **CA-6** (`TUNE-06`, `TUNE-07`): **Dado** el menú, **cuando** se abre AJUSTES y se baja la música, **entonces** el tema de menú no se corta y se oye más bajo. **Cuando** se baja EFECTOS, el sonido de ◀ suena más bajo.
 - **CA-7** (`TUNE-08`, `TUNE-09`): **Dado** una pelea con música, **cuando** se toca la bocina, **entonces** la música se calla, los golpes se siguen oyendo, la pelea no se detiene y no suena "confirmar". Al tocarla otra vez, la pista sigue donde iba.
 - **CA-8** (`TUNE-10`): **Dado** música 30 % y efectos 60 %, **cuando** se cierra la app y se vuelve a abrir, **entonces** los ajustes siguen así y el tema de menú empieza ya a 30 %.
 - **CA-9** (`TUNE-12`): **Dado** la app en inglés, **entonces** la pantalla dice SETTINGS, MUSIC y SFX, y la bocina se anuncia como "Mute music" o "Unmute music".
+- **CA-10** (`TUNE-13`): **Dado** que la CPU no se defiende y el jugador encadena puños, **entonces** los dos primeros golpes le quitan 10 de vida cada uno y el tercero, que llega mientras sigue aturdida, le quita solo lo de un bloqueo (2).
 
 ## 6. Seguridad y no funcionales
 - Los ajustes no se envían al backend ni llevan datos personales. El respaldo automático de Android los copia como al resto de la app, y no hace falta excluirlos.
@@ -147,7 +154,8 @@ El fondo y el panel son los de las otras pantallas de lista (`and-007`). Los bot
 |---|---|---|
 | `FightDifficultyTest`: valores por defecto y daño del puño | unitaria | CA-1 |
 | `FightDifficultyTest`: castigo con el sorteo a favor y en contra | unitaria | CA-2 |
-| `FightBalanceTest`: Golpeador y Cuidadoso contra la CPU de hoy y la nueva | unitaria | CA-3 |
+| `FightDifficultyTest`: guardia de combo | unitaria | CA-10 |
+| `FightBalanceTest`: los dos Golpeadores y el Cuidadoso contra la CPU de hoy y la nueva | unitaria | CA-3 |
 | `AudioSettingsTest`: curva, pasos, silencio y ▶ que activa la música | unitaria | CA-4, CA-5 |
 | `StringsTest` (existente): las mismas claves en los dos idiomas | unitaria | CA-9 |
 | `FightViewModelTest` y `FightSoundTest` (existentes) siguen en verde | unitaria | Decisión 5 |
@@ -157,7 +165,7 @@ El fondo y el panel son los de las otras pantallas de lista (`and-007`). Los bot
 
 ## 8. Tareas
 - [x] Spec aprobada (Persona 1, 2026-12-07)
-- [ ] `CpuTuning`, valores nuevos y castigo (`TUNE-01` a `TUNE-04`)
+- [ ] `CpuTuning`, valores nuevos, castigo y guardia de combo (`TUNE-01` a `TUNE-04`, `TUNE-13`)
 - [ ] `FightDifficultyTest` y `FightBalanceTest` (`TUNE-05`)
 - [ ] `AudioSettings`, `SettingsStore` y volumen en los reproductores (`TUNE-10`, `TUNE-11`)
 - [ ] Pantalla AJUSTES, `PixelVolumeMeter` y `MuteButton` (`TUNE-06` a `TUNE-09`)
@@ -176,3 +184,4 @@ Se llena al terminar.
 |---|---|---|---|
 | v0.1 | 2026-12-07 | Persona 1 (con Claude Code) | Borrador. Persona 1 eligió una sola dificultad más alta, silencio solo para la música, el botón en el menú y en la pelea, y volúmenes separados para música y efectos. |
 | v0.2 | 2026-12-07 | Persona 1 (con Claude Code) | Aprobada por Persona 1. Los requisitos no cambian. |
+| v0.3 | 2026-12-07 | Persona 1 (con Claude Code) | La prueba de balance mostró que el Golpeador ganaba 200 de 200 también con la CPU de v0.1, por el encierro descrito en §4. `TUNE-02`: `cooldown` 32 → 24, el nivel 4 de 10 que pidió Persona 1 (con 20 era más difícil, §9). `TUNE-03`: se defiende siempre que el ataque la alcance. Nuevo `TUNE-13` (guardia de combo). `TUNE-05` y CA-3 suman el Golpeador irregular y el tope de tres cuartas partes de las peleas. Nuevo CA-10. |
