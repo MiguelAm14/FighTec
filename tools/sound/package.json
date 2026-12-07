@@ -1,0 +1,15 @@
+{
+  "name": "fightec-sound",
+  "private": true,
+  "description": "Generates the FighTec sound effects and music (and-008)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "node-web-audio-api": "2.3.0"
+  }
+}

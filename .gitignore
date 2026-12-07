@@ -24,3 +24,6 @@ venv/
 .ruff_cache/
 .coverage
 htmlcov/
+
+# Sound generator (tools/sound, and-008)
+node_modules/
