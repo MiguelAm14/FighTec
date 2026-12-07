@@ -25,9 +25,22 @@
     <string name="menu_ranking">RANKING</string>
     <string name="menu_history">HISTORY</string>
     <string name="menu_profile">PROFILE</string>
+    <string name="menu_settings">SETTINGS</string>
     <!-- Names of the languages, the same in both: each one is written in its own language -->
     <string name="language_es">Español</string>
     <string name="language_en">English</string>
+
+    <!-- Sound settings (and-009) -->
+    <string name="settings_title">SETTINGS</string>
+    <string name="settings_music">MUSIC</string>
+    <string name="settings_sfx">SFX</string>
+    <string name="settings_percent">%1$d %%</string>
+    <string name="settings_music_cd">music volume</string>
+    <string name="settings_sfx_cd">effects volume</string>
+    <string name="settings_down_cd">Lower the %1$s</string>
+    <string name="settings_up_cd">Raise the %1$s</string>
+    <string name="music_mute">Mute music</string>
+    <string name="music_unmute">Unmute music</string>
 
     <!-- Character and arena selection -->
     <string name="select_title">CHOOSE YOUR FIGHTER</string>
