@@ -424,6 +424,7 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
 | P1-008 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Interfaz estilo 16 bits: menú y demás pantallas (`and-007`) | `feature/android-arenas` |
 | P1-009 | 2026-12-07 | Claude Code (Claude Opus 5.5) | Nombres de los escenarios traducidos (`and-005`, `I18N-08`) | `feature/android-arena-names` |
 | P1-010 | 2026-12-07 | Claude Code (Claude Opus 5.5) | Efectos de sonido y música por escenario (`and-008`) | `feature/android-sound-music` |
+| P1-011 | 2026-12-07 | Claude Code (Claude Opus 5.5) | Ajustes de sonido y una CPU más difícil (`and-009`) | `feature/android-settings` |
 
 ### P1-001 · 2026-12-05 · Claude Code (Claude Opus 5.5)
 - **Spec / rama:** [`PLAN.md`](PLAN.md), `and-001` a `and-005`, `ops-001`, `ops-002` y `be-008` / `docs/remaining-plan`.
@@ -708,6 +709,37 @@ Este documento es la evidencia de cómo el equipo usa herramientas de IA (Claude
   - Que suenen los efectos de la CPU también (sus golpes, saltos y aterrizajes), y "especial listo" solo para el jugador.
   - Sin ajuste de volumen ni silencio en el juego.
 - **Lecciones:** generar los audios con el mismo código de la muestra evita la pregunta "¿suena igual que lo que aprobé?", y deja los audios reproducibles y sin licencias.
+- **Revisión:** [ ] revisado por Persona 1 antes del PR
+
+### P1-011 · 2026-12-07 · Claude Code (Claude Opus 5.5)
+- **Spec / rama:** [`and-009-settings-difficulty`](specs/and-009-settings-difficulty.md) / `feature/android-settings`.
+- **Objetivo:** que la CPU sea más difícil, y poder silenciar la música y ajustar el volumen de la música y de los efectos.
+- **Técnica de prompting:**
+  - Archivo de instrucciones del proyecto (CLAUDE.md): primero la spec, aprobada antes del código.
+  - Preguntas de aclaración antes de la spec, con opciones y una recomendada: cómo subir la dificultad, qué silencia el botón, dónde va y si los volúmenes van juntos o separados.
+  - Una prueba de balance que simula 200 peleas con jugadores programados, en lugar de ajustar la CPU "a ojo". Con ella se midió cada cambio de la CPU antes de quedarse con uno.
+- **Prompt:** (literal) "let us implement another function for this project, this isn't part of the rubric though, so it can be just added in the same way in specs, it can be part of the and-009 specs. I want the game to be a little bit more challenging and also add a button to mute and demute the music and also settings to adjust the volume."
+- **Decisiones de Persona 1:** una sola dificultad, más alta, para todos (un selector mezclaría victorias fáciles y difíciles en el ranking); el botón silencia solo la música; va en el menú y en la pelea; volúmenes separados para música y efectos.
+- **Prompt de seguimiento:** (literal) "can you make it a 4/10 difficulty wise? instead of doing more commits, can you work over the changes already made please? Later it will be harder when difficulty modes are added, but that is a feature for another day."
+- **Resultado:**
+  - `CpuTuning` con los números de la CPU, el castigo (`TUNE-04`) y la guardia de combo (`TUNE-13`).
+  - `AudioSettings`, `SettingsRepository` (DataStore `settings`), volumen en `MusicPlayer` y `SoundPlayer`.
+  - Pantalla AJUSTES, `PixelVolumeMeter` y `MuteButton` en el menú, la pelea y los ajustes. Textos en español e inglés.
+  - `FightDifficultyTest`, `FightBalanceTest` y `AudioSettingsTest` (15 pruebas) en verde, junto con las 26 anteriores.
+  - Revisado en un emulador: la pantalla AJUSTES, el silencio (la pista sigue en `started`, en silencio), el guardado tras cerrar la app y el silencio en la pelea. Falta escuchar el sonido en un teléfono.
+- **Correcciones humanas:**
+  - La IA dejó la CPU en un nivel que estimó en 5 de 10 (`cooldown` 20). Persona 1 la pidió en 4 de 10: `cooldown` 24, con el que el Golpeador gana 119 de 200 peleas. La dificultad más alta queda para los modos de dificultad de otra spec.
+- **Correcciones de la IA:**
+  - Los valores de la CPU de la v0.1 de la spec no servían: el jugador que solo aprieta puño ganaba 200 de 200 peleas, igual que antes. Con un seguimiento cuadro por cuadro se encontró la causa: un golpe aturde 20 cuadros y el siguiente puño llega a los 19, así que la CPU nunca tenía un cuadro libre. Se agregó la guardia de combo y la defensa a alcance del ataque, y se bajó el `cooldown` (spec v0.3).
+  - `cooldown` 20 bajaba mucho más que 22 o 18; podía ser una coincidencia con el ritmo fijo del bot. Se agregó un Golpeador irregular, que confirmó la tendencia.
+  - La spec decía que los ajustes no entraban al respaldo en la nube; la app sí respalda todo. Se corrigió la frase antes de aprobarla.
+  - El almacén de ajustes iba en `services/`, pero en este proyecto los ViewModels solo usan repositorios: pasó a `repositories/SettingsRepository.kt`.
+- **Decisiones propias de la IA, a validar:**
+  - Los números finales de la CPU y que el castigo sea siempre un puño.
+  - Silenciar es volumen 0 y no pausa, para que la pista siga donde iba.
+  - Pasos de 10 con ◀ ▶ en lugar de un deslizador libre, y la curva `(v / 100)²`.
+  - Que la app espere a leer los ajustes, junto con la sesión, antes de mostrar la primera pantalla.
+- **Lecciones:** la prueba de balance encontró en segundos un problema que el ajuste de números no iba a resolver. Medir antes de afinar ahorró varias vueltas de "jugar y ver".
 - **Revisión:** [ ] revisado por Persona 1 antes del PR
 
 ---

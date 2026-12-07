@@ -39,7 +39,7 @@ Esta carpeta guarda una **especificación por funcionalidad**. La regla del equi
 | [`and-006-arenas.md`](and-006-arenas.md) | `ARENA` | Persona 1 | Implementada | `feature/android-arenas` |
 | [`and-007-retro-menu.md`](and-007-retro-menu.md) | `MENU` | Persona 1 | Implementada | `feature/android-arenas` |
 | [`and-008-sound.md`](and-008-sound.md) | `SOUND` | Persona 1 | Implementada | `feature/android-sound-music` |
-| [`and-009-settings-difficulty.md`](and-009-settings-difficulty.md) | `TUNE` | Persona 1 | Aprobada | `feature/android-settings` |
+| [`and-009-settings-difficulty.md`](and-009-settings-difficulty.md) | `TUNE` | Persona 1 | Implementada | `feature/android-settings` |
 | [`ops-001-google-sign-in.md`](ops-001-google-sign-in.md) | `GSI` | Persona 1 | Implementada | `feature/google-login` |
 | [`ops-002-git-rules.md`](ops-002-git-rules.md) | `GIT` | Persona 2 | Implementada | `docs/handoff-implementation` |
 | [`ops-005-shared-debug-key.md`](ops-005-shared-debug-key.md) | `KEY` | Persona 2 | Implementada | `docs/backend-handoff` |

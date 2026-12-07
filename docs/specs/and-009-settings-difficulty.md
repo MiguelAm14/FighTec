@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aprobada |
+| **Estado** | Implementada (v0.4) |
 | **Etiqueta** | `TUNE` |
 | **Responsable** | Persona 1 |
 | **Revisor** | Persona 2 |
@@ -21,7 +21,7 @@ La CPU es fácil de vencer: pega al 80 % del daño del jugador, se mueve a poco 
 - Guardar los ajustes en el teléfono, para que sigan al cerrar la app.
 
 **No incluye**
-- Un selector de dificultad. El resultado de la pelea no dice la dificultad (`API_CONTRACT.md` §5.4, `POST /fights`), así que el ranking mezclaría victorias fáciles y difíciles.
+- Un selector de dificultad. Persona 1 lo deja para otra spec, que tendrá que decidir cómo se ve en el ranking: hoy el resultado de la pelea no dice la dificultad (`API_CONTRACT.md` §5.4, `POST /fights`).
 - Cambios en el jugador (velocidad, daño, energía), en el backend o en el contrato.
 - Un botón para silenciar los efectos: para eso basta bajar su volumen a 0.
 - Una pausa en la pelea.
@@ -51,10 +51,10 @@ La CPU es fácil de vencer: pega al 80 % del daño del jugador, se mueve a poco 
 app/src/main/java/com/example/fightec/
 ├── entities/CpuTuning.kt            # nuevo: los números de la CPU (TUNE-01 a TUNE-04, TUNE-13)
 ├── entities/AudioSettings.kt        # nuevo: volúmenes, silencio, pasos y curva (TUNE-07, TUNE-08, TUNE-11)
-├── services/SettingsStore.kt        # nuevo: DataStore "settings" → StateFlow<AudioSettings> (TUNE-10)
+├── repositories/SettingsRepository.kt  # nuevo: DataStore "settings" → StateFlow<AudioSettings> (TUNE-10)
 ├── services/MusicPlayer.kt          # mod: setVolume(gain), también para la pista que empieza después
 ├── services/SoundPlayer.kt          # mod: volumen de los efectos en play()
-├── AppContainer.kt                  # mod: SettingsStore y aplica los ajustes a los dos reproductores
+├── AppContainer.kt                  # mod: SettingsRepository y aplica los ajustes a los dos reproductores
 ├── viewmodels/FightViewModel.kt     # mod: usa CpuTuning, defensa al alcance, castigo y guardia de combo
 ├── viewmodels/SettingsViewModel.kt  # nuevo: ajustes y acciones, para la pantalla y el botón de silencio
 └── ui/
@@ -62,7 +62,7 @@ app/src/main/java/com/example/fightec/
     ├── Retro.kt                     # mod: MuteButton (bocina pixel) y PixelVolumeMeter
     ├── MenuScreen.kt                # mod: botón AJUSTES y botón de silencio junto a ES / EN
     ├── FightArenaScreen.kt          # mod: botón de silencio entre las dos barras de vida
-    └── AppNavigation.kt             # mod: ruta "settings"
+    └── AppNavigation.kt             # mod: ruta "settings" y espera a leer los ajustes
 app/src/main/res/values/strings.xml, values-en/strings.xml   # mod: textos nuevos (TUNE-12)
 ```
 
@@ -107,10 +107,10 @@ data class AudioSettings(
     val musicGain: Float get() = if (musicMuted) 0f else gain(musicVolume)
     val sfxGain: Float get() = gain(sfxVolume)
 }
-fun gain(volume: Int): Float   // (v / 100)², con v acotado a 0..100
+// AudioSettings.gain(volume: Int): Float   // (v / 100)², con v acotado a 0..100
 ```
 
-`AudioSettings` también tiene las acciones (`musicUp()`, `musicDown()`, `sfxUp()`, `sfxDown()` y `toggleMute()`), que devuelven una copia acotada a 0..100, así que la lógica de los pasos se prueba sin Android. `SettingsStore` guarda los tres valores en el DataStore `settings`, separado del de `auth`. `AppContainer` escucha sus cambios en el hilo principal y llama a `musicPlayer.setVolume(musicGain)` y `soundPlayer.volume = sfxGain`.
+`AudioSettings` también tiene las acciones (`musicUp()`, `musicDown()`, `sfxUp()`, `sfxDown()` y `toggleMute()`), que devuelven una copia acotada a 0..100, así que la lógica de los pasos se prueba sin Android. `SettingsRepository` guarda los tres valores en el DataStore `settings`, separado del de `auth`. `AppContainer` escucha sus cambios en el hilo principal y llama a `musicPlayer.setVolume(musicGain)` y `soundPlayer.volume = sfxGain`.
 
 **Pantalla AJUSTES**
 ```
@@ -165,18 +165,40 @@ El fondo y el panel son los de las otras pantallas de lista (`and-007`). Los bot
 
 ## 8. Tareas
 - [x] Spec aprobada (Persona 1, 2026-12-07)
-- [ ] `CpuTuning`, valores nuevos, castigo y guardia de combo (`TUNE-01` a `TUNE-04`, `TUNE-13`)
-- [ ] `FightDifficultyTest` y `FightBalanceTest` (`TUNE-05`)
-- [ ] `AudioSettings`, `SettingsStore` y volumen en los reproductores (`TUNE-10`, `TUNE-11`)
-- [ ] Pantalla AJUSTES, `PixelVolumeMeter` y `MuteButton` (`TUNE-06` a `TUNE-09`)
-- [ ] Textos en español e inglés (`TUNE-12`)
-- [ ] Pruebas en verde
-- [ ] Verificación manual en un emulador o teléfono (CA-6 a CA-8)
-- [ ] `and-008` §2 apunta a esta spec
-- [ ] Entrada en `docs/PROMPTS.md`, estado de la spec y fila del índice en `docs/specs/README.md`
+- [x] `CpuTuning`, valores nuevos, castigo y guardia de combo (`TUNE-01` a `TUNE-04`, `TUNE-13`)
+- [x] `FightDifficultyTest` y `FightBalanceTest` (`TUNE-05`)
+- [x] `AudioSettings`, `SettingsRepository` y volumen en los reproductores (`TUNE-10`, `TUNE-11`)
+- [x] Pantalla AJUSTES, `PixelVolumeMeter` y `MuteButton` (`TUNE-06` a `TUNE-09`)
+- [x] Textos en español e inglés (`TUNE-12`)
+- [x] Pruebas en verde
+- [ ] Verificación manual en un emulador o teléfono (CA-6 a CA-8): en emulador, todo menos lo que hay que escuchar (§9)
+- [x] `and-008` §2 apunta a esta spec
+- [x] Entrada en `docs/PROMPTS.md`, estado de la spec y fila del índice en `docs/specs/README.md`
 
 ## 9. Notas de implementación
-Se llena al terminar.
+1. **Balance medido** (`FightBalanceTest`, 200 peleas por fila):
+
+   | Jugador | CPU de hoy | CPU nueva |
+   |---|---|---|
+   | Golpeador | 200 | 119 |
+   | Golpeador irregular | 197 | 105 |
+   | Cuidadoso | 200 | 200 |
+
+   El Cuidadoso gana siempre porque bloquea en el mismo cuadro en que la CPU ataca, algo que una persona no hace. Por eso se usa como piso ("se puede ganar") y no como medida de dificultad.
+2. **Por qué cambió la CPU de la v0.1** (v0.3): con los valores de la v0.1 el Golpeador seguía ganando 200 de 200. Un seguimiento cuadro por cuadro mostró el encierro descrito en §4. Después se midió cada ajuste por separado. Golpeador: guardia de combo 188, más la defensa al alcance 186, `cooldown` 24 119, `cooldown` 20 46. Con `comboLimit` 1 y `cooldown` 20, el Golpeador bajaba a 21.
+3. **Nivel 4 de 10:** primero se implementó `cooldown` 20 (Golpeador 46 de 200, Golpeador irregular 79). Persona 1 pidió un nivel 4 de 10 y quedó en 24. Los valores más duros de la nota 2 sirven de punto de partida para los modos de dificultad de otra spec.
+4. **`SettingsRepository` y no `SettingsStore` en `services/`:** en este proyecto los ViewModels solo usan repositorios, así que el almacén de ajustes pasó a `repositories/`. `gain` quedó en el `companion` de `AudioSettings`.
+5. **Primer sonido:** `AppNavigation` muestra la pantalla de carga hasta leer la sesión y también los ajustes, así que la primera música ya suena con el volumen guardado (`TUNE-10`).
+6. **Muestra de EFECTOS:** las flechas de esa fila no usan el sonido propio del botón, que sonaría con el volumen anterior. Al tocarlas, la pantalla toca "mover" con el volumen que devuelve el cambio.
+7. **Pruebas:** `FightDifficultyTest` (6), `FightBalanceTest` (3) y `AudioSettingsTest` (6) pasan junto con las 26 anteriores: 41 en total. La prueba de balance tarda menos de 1 s.
+8. **Verificación en emulador** (Pixel 9 con render por software, con un cambio local para saltar el inicio de sesión que no se subió):
+   - La pantalla AJUSTES se ve como en §4, y el botón AJUSTES cabe en la fila del menú.
+   - Música a 70 % y silenciada: la bocina se pone roja y tachada, y la barra se apaga. `dumpsys audio` muestra el `MediaPlayer` en `started` con `mutedState:clientVolume`, o sea que sigue corriendo en silencio (CA-5).
+   - ▶ con la música silenciada la activa y la deja en 80 % (CA-5).
+   - Música 80 % y efectos 60 % siguen así tras cerrar la app a la fuerza y volver a abrirla (CA-8).
+   - En la pelea, la bocina silencia la pista del escenario y la pelea sigue hasta el KO (CA-7).
+   - En inglés: SETTINGS, MUSIC, SFX y "Mute music" (CA-9).
+9. **Sin verificar:** lo que hay que escuchar. Falta comprobar que el volumen baja de forma pareja, que la muestra de EFECTOS suena al volumen nuevo y que la bocina de la pelea no hace sonido (CA-6 y parte de CA-7). También faltan la pantalla en español y jugar tres peleas con una persona (`TUNE-05`). El teléfono conectado se desconectó al instalar y no se usó.
 
 ## 10. Historial de revisiones
 
@@ -185,3 +207,4 @@ Se llena al terminar.
 | v0.1 | 2026-12-07 | Persona 1 (con Claude Code) | Borrador. Persona 1 eligió una sola dificultad más alta, silencio solo para la música, el botón en el menú y en la pelea, y volúmenes separados para música y efectos. |
 | v0.2 | 2026-12-07 | Persona 1 (con Claude Code) | Aprobada por Persona 1. Los requisitos no cambian. |
 | v0.3 | 2026-12-07 | Persona 1 (con Claude Code) | La prueba de balance mostró que el Golpeador ganaba 200 de 200 también con la CPU de v0.1, por el encierro descrito en §4. `TUNE-02`: `cooldown` 32 → 24, el nivel 4 de 10 que pidió Persona 1 (con 20 era más difícil, §9). `TUNE-03`: se defiende siempre que el ataque la alcance. Nuevo `TUNE-13` (guardia de combo). `TUNE-05` y CA-3 suman el Golpeador irregular y el tope de tres cuartas partes de las peleas. Nuevo CA-10. |
+| v0.4 | 2026-12-07 | Persona 1 (con Claude Code) | Implementada: tareas, notas (§9) y pruebas. §4: el almacén es `SettingsRepository`, en `repositories/`. Persona 1 pidió un nivel 4 de 10, y el `cooldown` quedó en 24 (nota 3 de §9). Falta escuchar el sonido en un teléfono. |
