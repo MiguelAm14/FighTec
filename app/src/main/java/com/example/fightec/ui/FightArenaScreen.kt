@@ -36,6 +36,8 @@ import com.example.fightec.entities.Fighter
 import com.example.fightec.entities.Winner
 import com.example.fightec.viewmodels.FightViewModel
 import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
+import com.example.fightec.services.SoundPlayer
 
 @Composable
 fun FightArenaScreen(
@@ -49,6 +51,10 @@ fun FightArenaScreen(
     val enemy by vm.enemy.collectAsState()
     val winner by vm.winner.collectAsState()
     val shake by vm.shake.collectAsState()
+    val context = LocalContext.current
+    val soundPlayer = remember { SoundPlayer(context) }
+    DisposableEffect(Unit) { onDispose { soundPlayer.release() } }
+    LaunchedEffect(Unit) { vm.hitSounds.collect { soundPlayer.playHit() } }
 
     LaunchedEffect(Unit) { vm.startFight() }
 

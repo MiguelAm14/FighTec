@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 class FightViewModel(
     savedStateHandle: SavedStateHandle,
@@ -88,6 +90,9 @@ class FightViewModel(
 
     private val _shake = MutableStateFlow(0)      // frames restantes de sacudida
     val shake = _shake.asStateFlow()
+    /** One event per blow that connects, so the UI can play the sound (and-008). */
+    private val _hitSounds = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+    val hitSounds = _hitSounds.asSharedFlow()
 
     /** The player's counters for the fight in progress (COUNT-01 and COUNT-02). */
     private val _stats = MutableStateFlow(FightStats())
@@ -100,6 +105,7 @@ class FightViewModel(
     private var blockHeld = false
     private var enemyBlockFrames = 0
     private var pendingShake = false
+    private var pendingHit = false
     private var loopJob: Job? = null
 
     fun setMoveDirection(dir: Int) { moveDirection = dir }
@@ -148,6 +154,7 @@ class FightViewModel(
         _shake.value = 0
         enemyBlockFrames = 0
         pendingShake = false
+        pendingHit = false
         _stats.value = FightStats()
         startedAtMillis = null
         submitted = false
@@ -239,6 +246,10 @@ class FightViewModel(
         } else if (_shake.value > 0) {
             _shake.value -= 1
         }
+        if (pendingHit) {
+            _hitSounds.tryEmit(Unit)
+            pendingHit = false
+        }
 
         _player.value = p
         _enemy.value = e
@@ -274,6 +285,7 @@ class FightViewModel(
         if (!connects) return attacker to defender
 
         if (type == AttackType.SPECIAL) pendingShake = true
+        pendingHit = true
 
         val dir = if (defender.x > attacker.x) 1 else -1
         val fullDamage = type.damage * damageMult
