@@ -22,13 +22,19 @@ import com.example.fightec.entities.GameCatalog
 import com.example.fightec.entities.Soundtrack
 import com.example.fightec.viewmodels.AuthViewModel
 import com.example.fightec.viewmodels.SessionState
+import com.example.fightec.viewmodels.SettingsViewModel
 
 @Composable
-fun AppNavigation(auth: AuthViewModel = viewModel(factory = AuthViewModel.Factory)) {
+fun AppNavigation(
+    auth: AuthViewModel = viewModel(factory = AuthViewModel.Factory),
+    settings: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
+) {
     val session by auth.session.collectAsState()
+    val settingsLoaded by settings.isLoaded.collectAsState()
 
-    // Wait for the stored token, so the login does not flash for a signed-in user (ops-001, GSI-06).
-    if (session == SessionState.LOADING) {
+    // Wait for the stored token, so the login does not flash for a signed-in user (ops-001, GSI-06),
+    // and for the sound settings, so the first sound already has their volume (and-009, TUNE-10).
+    if (session == SessionState.LOADING || !settingsLoaded) {
         Box(
             Modifier.fillMaxSize().background(Color(0xFF14121F)),
             contentAlignment = Alignment.Center
@@ -52,7 +58,8 @@ fun AppNavigation(auth: AuthViewModel = viewModel(factory = AuthViewModel.Factor
                 onPlay = { nav.navigate("select") },
                 onRanking = { nav.navigate("ranking") { launchSingleTop = true } },
                 onHistory = { nav.navigate("history") { launchSingleTop = true } },
-                onProfile = { nav.navigate("profile") { launchSingleTop = true } }
+                onProfile = { nav.navigate("profile") { launchSingleTop = true } },
+                onSettings = { nav.navigate("settings") { launchSingleTop = true } }
             )
         }
 
@@ -69,6 +76,10 @@ fun AppNavigation(auth: AuthViewModel = viewModel(factory = AuthViewModel.Factor
 
         composable("profile") {
             ProfileScreen(onBack = backToMenu)
+        }
+
+        composable("settings") {
+            SettingsScreen(onBack = backToMenu)
         }
 
         composable("select") {
