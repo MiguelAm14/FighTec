@@ -10,6 +10,7 @@ import com.example.fightec.entities.Sfx
 /**
  * Plays the short sound effects of and-008. One for the whole app (AppContainer), so the
  * effects load once and not on every fight. A sound that has not loaded yet is skipped.
+ * [volume] comes from the settings (and-009, TUNE-07).
  */
 class SoundPlayer(context: Context) {
 
@@ -27,8 +28,15 @@ class SoundPlayer(context: Context) {
         pool.load(context.applicationContext, rawOf(it), 1)
     }
 
-    fun play(sfx: Sfx) {
-        ids[sfx]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) }
+    /** The effects volume, 0 to 1, already on the curve of the settings (TUNE-11). */
+    @Volatile
+    var volume: Float = 1f
+        set(value) { field = value.coerceIn(0f, 1f) }
+
+    /** Plays [sfx] at [gain], the effects volume unless told otherwise (the settings' sample). */
+    fun play(sfx: Sfx, gain: Float = volume) {
+        if (gain <= 0f) return
+        ids[sfx]?.let { pool.play(it, gain, gain, 1, 0, 1f) }
     }
 
     companion object {
